@@ -59,11 +59,19 @@
    - **如果是 Gmail 谷歌账号**：点击 **`Continue with Google`**，输入谷歌账号与密码完成登录。
    - **如果是 Outlook / 普通邮箱账号**：在 `claude.ai` 输入邮箱点继续后，官方会向邮箱发送 **6 位登录验证码** —— 直接在**同一个 Roxy 指纹窗口**新建一个标签页打开对应网页邮箱（用你的邮箱密码登录）取出 6 位验证码填回即可。
 2. **在本机终端启动 `ccdt` 获取授权链接**：
-   - 打开你电脑（Windows PowerShell 或 macOS Terminal），进入你的任意工作目录运行：
-     ```bash
-     mkdir -p ~/my-project && cd ~/my-project
-     ccdt
-     ```
+   - 打开你电脑的终端，先新建并进入一个自己的工作目录（**切勿在 `C:\Windows\System32` 系统目录下直接运行**）：
+     - **Windows (兼容 PowerShell 5.1 / 7)**：
+       ```powershell
+       mkdir "$HOME\my-project" -Force
+       cd "$HOME\my-project"
+       ccdt
+       ```
+     - **macOS / Linux (Terminal)**：
+       ```bash
+       mkdir -p ~/my-project
+       cd ~/my-project
+       ccdt
+       ```
    - 首次提示是否信任目录时按回车选 **`Yes, I trust this folder`**；进入登录引导（或输入 `/login`）选第 1 项 **`Claude account with subscription`**。
    - **复制**终端打印出的 `https://claude.ai/oauth/authorize?...` 完整链接（**注意：不要直接左键点开系统默认浏览器！**）。
 3. **粘贴至 Roxy 指纹窗口点击 `Authorize`**：

@@ -270,6 +270,9 @@ async function main() {
     ...(parsed.roxyTz ? { timeZone: parsed.roxyTz } : {}),
     isPositionBaseIp: true,
     position: 1,
+    stopOpenNet: true,       // 代理断网时直接禁止打开浏览器窗口
+    stopOpenIP: true,        // 代理出口 IP 发生变化时禁止打开窗口
+    stopOpenPosition: true,  // 代理出口国家/地区变化时禁止打开窗口
     fontType: true,
     webRTC: 0,
     canvas: true,

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 330" width="1040" height="330">
+  <rect width="1040" height="330" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="1038" height="328" rx="14" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <text x="32" y="40" fill="#f8fafc" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="700">第四步：双保险零泄漏熔断守护架构图 (04-setup-proxy-guard.sh / ccdt-guard)</text>
+  <text x="32" y="64" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13">内核数据包级 0ms 防漏硬锁 + Systemd 代理存活监测与原 IP 自动自愈 (模式 2) + 可选 Telegram 实时报警</text>
+
+  <!-- Card 1 -->
+  <rect x="30" y="88" width="310" height="210" rx="10" fill="#1e293b" stroke="#ef4444" stroke-width="1.5"/>
+  <rect x="30" y="88" width="310" height="36" rx="10" fill="#991b1b"/>
+  <text x="185" y="111" text-anchor="middle" fill="#fef2f2" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">第 1 层：内核防火墙 0ms 硬锁</text>
+  <text x="48" y="148" fill="#fca5a5" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">精准接管专属网桥 DOCKER-USER：</text>
+  <text x="48" y="172" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">✔ 仅放行绑定的静态家宽 IP:端口</text>
+  <text x="48" y="196" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">✔ 放行回环与已建立客户端隧道</text>
+  <text x="48" y="220" fill="#f87171" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">✘ 任何其他公网 IP / IPv6 直连包</text>
+  <text x="48" y="242" fill="#f87171" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">   在 0 毫秒内被内核直接 REJECT！</text>
+  <text x="48" y="274" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">不影响宿主机 SSH / 8787 / 其他业务</text>
+
+  <!-- Card 2 -->
+  <rect x="365" y="88" width="310" height="210" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="365" y="88" width="310" height="36" rx="10" fill="#b45309"/>
+  <text x="520" y="111" text-anchor="middle" fill="#fffbeb" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">第 2 层：存活与防漂移立即切断</text>
+  <text x="383" y="148" fill="#fcd34d" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">每 10 秒探测 1.1.1.1/trace：</text>
+  <text x="383" y="172" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 不触碰 claude.ai，零机械心跳特征</text>
+  <text x="383" y="196" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 代理断连超时 ➔ 立即杀停全部 Claude</text>
+  <text x="383" y="220" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 出口 IP 漂移变脏 ➔ 立即熔断停容器</text>
+  <text x="383" y="244" fill="#38bdf8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 可选交互配置 Telegram 实时报警</text>
+  <text x="383" y="274" fill="#94a3b8" font-family="Consolas, monospace" font-size="11.5">sudo ccdt-guard status | test-leak</text>
+
+  <!-- Card 3 -->
+  <rect x="700" y="88" width="310" height="210" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="700" y="88" width="310" height="36" rx="10" fill="#065f46"/>
+  <text x="855" y="111" text-anchor="middle" fill="#ecfdf5" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">模式 2：原静态 IP 自动自愈恢复</text>
+  <text x="718" y="148" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">熔断停机期间后台安全巡检：</text>
+  <text x="718" y="172" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 每 20 秒检测代理是否恢复</text>
+  <text x="718" y="196" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 严格核对返回的 IP 是否 100% 变回</text>
+  <text x="718" y="218" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">  原先锁定的那条静态家宽 IP</text>
+  <text x="718" y="244" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">• 连续 3 次校验通过 ➔ 自动恢复服务</text>
+  <text x="718" y="274" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">同时在 Roxy 开启断网/换 IP 禁开保护</text>
+</svg>

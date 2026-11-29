@@ -171,6 +171,22 @@ sudo bash 02-deploy-server.sh
 
 ---
 
+### 第四步（强烈推荐）：代理存活监测与零泄漏自动熔断守护（Kill-Switch）
+📘 **详细图文教程**：[**docs/04-第四步-代理存活监测与防漏IP熔断守护教程.md**](./docs/04-第四步-代理存活监测与防漏IP熔断守护教程.md)
+
+<p align="center">
+  <img src="./assets/killswitch-guard-flow.svg" alt="第四步双保险零泄漏熔断守护架构图" width="100%" />
+</p>
+
+防止静态家宽代理突发断线或上游换脏 IP 时暴露服务器真实机房 IP（**内核 `DOCKER-USER` 0ms 防直连硬锁 + 断线立即切断全部 Claude 连接 + 模式 2 原 IP 自动自愈 + 可选交互配置 Telegram 机器人报警**）：
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Dgkncn/ccdt-roxy-claude-guide/main/scripts/linux/04-setup-proxy-guard.sh
+sudo bash 04-setup-proxy-guard.sh
+```
+
+---
+
 ## 五、仓库目录结构
 
 ```text
@@ -181,16 +197,19 @@ ccdt-roxy-claude-guide/
 ├── assets/
 │   ├── workflow-mindmap.svg                           # 开源教程图 1：三步双分支全链路脑图
 │   ├── terminal-preview-demo.svg                      # 开源教程图 2：2B 原始 vs 静态家宽终端对比预览图
-│   └── roxy-4tabs-guide.svg                           # 开源教程图 3：Roxy 四标签页自检与授权核对图
+│   ├── roxy-4tabs-guide.svg                           # 开源教程图 3：Roxy 四标签页自检与授权核对图
+│   └── killswitch-guard-flow.svg                      # 开源教程图 4：双保险零泄漏熔断与模式2自愈架构图
 ├── docs/
 │   ├── 00-全流程脑图与架构总览.md                     # 架构与各分支路径详细说明
 │   ├── 01-第一步-检测远程服务器环境教程.md            # 第一步教程
 │   ├── 02-第二步-部署服务端与本机客户端教程.md        # 第二步教程（含 Linux / Windows / macOS）
-│   └── 03-第三步-Roxy指纹窗口自检与Claude授权教程.md  # 第三步教程（含 3.1 / 3.2、账号密码登录与授权）
+│   ├── 03-第三步-Roxy指纹窗口自检与Claude授权教程.md  # 第三步教程（含 3.1 / 3.2、账号密码登录与授权）
+│   └── 04-第四步-代理存活监测与防漏IP熔断守护教程.md  # 第四步教程（含内核防漏硬锁、模式2自愈与TG报警）
 └── scripts/
     ├── linux/
     │   ├── 01-check-server.sh                         # 第一步：Linux 服务器全维度只读检测脚本
-    │   └── 02-deploy-server.sh                        # 第二步：2A/2B 表格预览交互部署脚本
+    │   ├── 02-deploy-server.sh                        # 第二步：2A/2B 表格预览交互部署脚本
+    │   └── 04-setup-proxy-guard.sh                    # 第四步：代理存活监测与零泄漏自动熔断守护脚本
     ├── windows/
     │   ├── 02-install-client.ps1                      # 第二步：Windows 本机 ccdt 安装配对脚本
     │   ├── 03-roxy-claude-auth.ps1                    # 第三步：Windows Roxy 指纹窗口创建脚本
