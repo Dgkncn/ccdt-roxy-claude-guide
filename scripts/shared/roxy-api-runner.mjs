@@ -9,7 +9,7 @@
  *   • 模式 2 (场景 3.2): 针对挂静态家宽的远程服务器   -> 挂购买的同款静态家宽 IP 代理
  *
  * 仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
- * 联系推特: https://x.com/zixunclub (@zixunclub) | AI 商店: https://51xueai.org
+ * 联系推特: https://x.com/zixunclub (@zixunclub)
  */
 
 import readline from 'node:readline/promises';

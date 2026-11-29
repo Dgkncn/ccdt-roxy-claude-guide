@@ -6,7 +6,7 @@ fi
 # ==============================================================================
 # 第一步：远程 Linux 服务器环境 / IP 纯净度 / 网卡 MAC 指纹只读检测脚本
 # 仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
-# 联系推特: https://x.com/zixunclub (@zixunclub) | AI 商店: https://51xueai.org
+# 联系推特: https://x.com/zixunclub (@zixunclub)
 # ==============================================================================
 
 set -u

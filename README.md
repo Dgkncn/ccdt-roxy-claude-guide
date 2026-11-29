@@ -1,12 +1,10 @@
 # CCDT + RoxyBrowser Claude 防封全链路部署套件与分步教程
 
 [![Twitter Contact](https://img.shields.io/badge/Twitter_%2F_X-@zixunclub-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/zixunclub)
-[![AI Store](https://img.shields.io/badge/AI_商店-51xueai.org-10B981?style=for-the-badge)](https://51xueai.org)
 [![Platform](https://img.shields.io/badge/Platform-Linux_%7C_Windows_%7C_macOS-0078D6?style=for-the-badge)](#)
 [![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](./LICENSE)
 
 > 🐦 **有任何问题联系推特：[https://x.com/zixunclub](https://x.com/zixunclub)（`@zixunclub`）**  
-> 🛒 **AI 商店：[https://51xueai.org](https://51xueai.org)**  
 > ✦ **作者 / 归属**：`nnnnbbbplus`（[@Dgkncn](https://github.com/Dgkncn)）整理与自动化脚本原创开源
 
 一套面向 **官方 Claude Pro / Max 订阅账号长期稳用** 的三步全流程自动化工具箱与保姆级教程：
@@ -222,7 +220,6 @@ ccdt-roxy-claude-guide/
 ## 📬 联系方式与问题反馈 (Contact & Links)
 
 - 🐦 **有问题联系推特 / X**：[https://x.com/zixunclub](https://x.com/zixunclub)（`@zixunclub`）
-- 🛒 **AI 商店**：[https://51xueai.org](https://51xueai.org)
 - 🤝 **友情链接**：[LinuxDo 开源社区 (https://linux.do/)](https://linux.do/)
 - ⭐ 如果本项目对你有帮助，欢迎点个 **Star** 支持！
 
@@ -231,6 +228,5 @@ ccdt-roxy-claude-guide/
 ### 📢 **有任何问题联系推特：[https://x.com/zixunclub](https://x.com/zixunclub)**
 
 [![Twitter Follow](https://img.shields.io/badge/X%20(Twitter)-%40zixunclub-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/zixunclub)
-[![AI Store](https://img.shields.io/badge/AI%20商店-51xueai.org-10B981?style=for-the-badge)](https://51xueai.org)
 
 </div>

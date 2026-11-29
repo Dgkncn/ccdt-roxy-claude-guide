@@ -5,7 +5,7 @@ fi
 # ==============================================================================
 # 第二步 (macOS 本机端)：交互预览确认 + 一键安装并配对连接远程 ccdt 服务端
 # 仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
-# 联系推特: https://x.com/zixunclub (@zixunclub) | AI 商店: https://51xueai.org
+# 联系推特: https://x.com/zixunclub (@zixunclub)
 # ==============================================================================
 
 set -euo pipefail

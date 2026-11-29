@@ -7,7 +7,7 @@ fi
 #   • 分支 2A (原生达标)：打印达标汇总预览表 -> 交互确认下一步 -> 部署服务端 + 可选开服务器带密代理(供3.1用)
 #   • 分支 2B (原生不达标)：输入框填静态家宽(解析预览) -> Linux 重测 -> 打印【原始 vs 代理双列对比表】 -> 交互确认下一步 -> 全链路绑定部署
 # 仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
-# 联系推特: https://x.com/zixunclub (@zixunclub) | AI 商店: https://51xueai.org
+# 联系推特: https://x.com/zixunclub (@zixunclub)
 # ==============================================================================
 
 set -euo pipefail

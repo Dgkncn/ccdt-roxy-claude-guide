@@ -2,7 +2,7 @@
 .SYNOPSIS
   第三步 (Windows 端)：交互填写 Roxy API 密钥与代理，自动创建同环境指纹窗口并打开 4 个自检与登录页
   仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
-  联系推特: https://x.com/zixunclub (@zixunclub) | AI 商店: https://51xueai.org
+  联系推特: https://x.com/zixunclub (@zixunclub)
 #>
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8

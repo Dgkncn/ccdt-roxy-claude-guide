@@ -27,7 +27,7 @@
   <rect x="36" y="30" width="1088" height="64" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="1.2"/>
   <rect x="36" y="30" width="8" height="64" rx="4" fill="url(#headGrad)"/>
   <text x="62" y="58" fill="#f8fafc" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700">Claude Code + CC-Desk-Tunnel + Roxy 指纹浏览器 三步防封部署全景脑图</text>
-  <text x="62" y="81" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13">跨 Linux 服务端 + Windows / macOS 本机端 · 表格预览交互确认 · 自动同步时区地域与四窗自检授权  |  X: @zixunclub · 51xueai.org</text>
+  <text x="62" y="81" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13">跨 Linux 服务端 + Windows / macOS 本机端 · 表格预览交互确认 · 自动同步时区地域与四窗自检授权  |  X: @zixunclub</text>
 
   <!-- ================= STEP 1 COLUMN ================= -->
   <rect x="36" y="114" width="300" height="540" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
