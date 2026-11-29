@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 690" width="1160" height="690">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1160" height="690" rx="18" fill="url(#bgGrad)"/>
+  <rect x="16" y="16" width="1128" height="658" rx="14" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Header Banner -->
+  <rect x="36" y="30" width="1088" height="64" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="1.2"/>
+  <rect x="36" y="30" width="8" height="64" rx="4" fill="url(#headGrad)"/>
+  <text x="62" y="58" fill="#f8fafc" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700">Claude Code + CC-Desk-Tunnel + Roxy 指纹浏览器 三步防封部署全景脑图</text>
+  <text x="62" y="81" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13">跨 Linux 服务端 + Windows / macOS 本机端 · 表格预览交互确认 · 自动同步时区地域与四窗自检授权  |  X: @zixunclub · 51xueai.org</text>
+
+  <!-- ================= STEP 1 COLUMN ================= -->
+  <rect x="36" y="114" width="300" height="540" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="36" y="114" width="300" height="40" rx="12" fill="#0284c7"/>
+  <text x="186" y="140" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700">第一步：检测远程服务器环境 (Linux)</text>
+
+  <rect x="54" y="172" width="264" height="68" rx="8" fill="#1e293b" stroke="#475569"/>
+  <text x="186" y="196" text-anchor="middle" fill="#38bdf8" font-family="Consolas, monospace" font-size="13" font-weight="700">01-check-server.sh</text>
+  <text x="186" y="218" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">一键只读扫描并保存原始基线数据</text>
+
+  <rect x="54" y="258" width="264" height="170" rx="8" fill="#1e293b" stroke="#475569"/>
+  <text x="70" y="282" fill="#f8fafc" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">核心检测项（Linux 终端输出报告）</text>
+  <text x="70" y="306" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">1. 架构 / 虚拟化 / 内存Swap / Docker / 8787</text>
+  <text x="70" y="328" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">2. 网卡 MAC OUI 识别 &amp; IPv6 ff:fe 泄漏</text>
+  <text x="70" y="350" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">3. ip.net.coffee 评分 (&gt;=90) &amp; 真家宽属性</text>
+  <text x="70" y="372" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">4. 递归 DNS 泄漏 &amp; 环境风控分 (&lt;30)</text>
+  <text x="70" y="394" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">5. 生成 ping0.cc 纯净度可视复核直链</text>
+
+  <!-- Decision Diamond / Box -->
+  <rect x="54" y="452" width="264" height="84" rx="10" fill="#172554" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="186" y="480" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700">分支判定：原生环境是否达标？</text>
+  <text x="186" y="503" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">达标 (&gt;=90分真家宽) ➔ 走分支 2A</text>
+  <text x="186" y="522" text-anchor="middle" fill="#fcd34d" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">不达标 (机房IP/&lt;90分) ➔ 走分支 2B</text>
+
+  <rect x="54" y="556" width="264" height="78" rx="8" fill="#1e293b" stroke="#334155"/>
+  <text x="70" y="580" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">配套文档：</text>
+  <text x="70" y="602" fill="#38bdf8" font-family="Consolas, monospace" font-size="12">docs/01-第一步-检测远程服务器环境教程.md</text>
+  <text x="70" y="622" fill="#64748b" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11">全程只读不改系统，自动缓存原始检测结果</text>
+
+  <!-- ================= STEP 2 COLUMN ================= -->
+  <rect x="372" y="114" width="388" height="540" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="372" y="114" width="388" height="40" rx="12" fill="#059669"/>
+  <text x="566" y="140" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700">第二步：表格预览交互 + 双端部署 (Linux/Win/Mac)</text>
+
+  <!-- Branch 2A -->
+  <rect x="390" y="170" width="352" height="152" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399" stroke-width="1.2"/>
+  <text x="404" y="193" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">分支 2A：环境满足直装 (02-deploy-server.sh)</text>
+  <text x="404" y="215" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">① 打印【原生达标环境汇总表格预览】(IP/评分/拟对齐时区)</text>
+  <text x="404" y="236" fill="#fde047" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">② 交互门禁：用户确认「下一步」才开始执行安装</text>
+  <text x="404" y="257" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">③ 对齐系统时区 + 安装启动 cc-desk-tunnel 与 ccdt</text>
+  <text x="404" y="278" fill="#a7f3d0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">④ 可选一键开启服务器带密代理，输出 IP:端口:账号:密码</text>
+  <text x="404" y="298" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11">   (无缝供给第三步 3.1 本机指纹窗口复用服务器 IP)</text>
+
+  <!-- Branch 2B -->
+  <rect x="390" y="336" width="352" height="184" rx="8" fill="#78350f" fill-opacity="0.38" stroke="#fbbf24" stroke-width="1.2"/>
+  <text x="404" y="359" fill="#fbbf24" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">分支 2B：挂静态家宽重测安装 (02-deploy-server.sh)</text>
+  <text x="404" y="381" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">① 输入框填 IP:端口:账号:密码 ➔ 打印解析预览提醒确认</text>
+  <text x="404" y="402" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">② Linux 重跑检测，终端直接打印双列对比预览表格：</text>
+  <text x="404" y="422" fill="#fcd34d" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">   【原始服务器直连指标】 vs 【挂静态家宽后指标】</text>
+  <text x="404" y="443" fill="#fde047" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12" font-weight="700">③ 交互门禁：确认「下一步」(或输入 r 换代理重测)</text>
+  <text x="404" y="464" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">④ 对齐静态 IP 时区 + 三层配置全链路绑定代理 (含 SOCKS5 桥)</text>
+  <text x="404" y="485" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">⑤ 启动 cc-desk-tunnel 与 ccdt，输出连接三要素</text>
+
+  <!-- Local Client Install -->
+  <rect x="390" y="534" width="352" height="100" rx="8" fill="#1e293b" stroke="#60a5fa"/>
+  <text x="404" y="557" fill="#93c5fd" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">本机客户端安装脚本 (Windows .ps1 + macOS .sh)</text>
+  <text x="404" y="579" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 输入框填服务地址 / 指纹 / 凭据 ➔ 打印表格预览确认下一步</text>
+  <text x="404" y="600" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 自动下载安装本机 ccdt 并完成 ccdt login 免密配对</text>
+  <text x="404" y="621" fill="#38bdf8" font-family="Consolas, monospace" font-size="11">02-install-client.ps1 (Win)  |  02-install-client.sh (Mac)</text>
+
+  <!-- ================= STEP 3 COLUMN ================= -->
+  <rect x="796" y="114" width="328" height="540" rx="12" fill="#0f172a" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="796" y="114" width="328" height="40" rx="12" fill="#7e22ce"/>
+  <text x="960" y="140" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700">第三步：Roxy 指纹与四窗授权 (Win/Mac)</text>
+
+  <rect x="814" y="170" width="292" height="82" rx="8" fill="#1e293b" stroke="#a855f7"/>
+  <text x="828" y="193" fill="#d8b4fe" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">交互输入与预览确认 (Win + Mac)</text>
+  <text x="828" y="215" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 填入 Roxy API 密钥与端口 (默认 50000)</text>
+  <text x="828" y="236" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 选择服务器对应场景 [3.1] 或 [3.2]</text>
+
+  <!-- 3.1 & 3.2 -->
+  <rect x="814" y="266" width="292" height="84" rx="8" fill="#064e3b" fill-opacity="0.4" stroke="#34d399"/>
+  <text x="828" y="288" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">场景 3.1：针对环境满足的服务器</text>
+  <text x="828" y="309" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">挂 2A 输出的远程服务器代理串，自动探测并</text>
+  <text x="828" y="328" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">生成同时区 / 同地域 / 英文指纹窗口预览</text>
+
+  <rect x="814" y="362" width="292" height="84" rx="8" fill="#78350f" fill-opacity="0.38" stroke="#fbbf24"/>
+  <text x="828" y="384" fill="#fbbf24" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12.5" font-weight="700">场景 3.2：针对挂静态家宽的服务器</text>
+  <text x="828" y="405" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">挂购买的静态家宽 IP 串，自动探测并生成与</text>
+  <text x="828" y="424" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">服务器静态 IP 同时区 / 同地域 / 英文指纹窗口</text>
+
+  <!-- 4 Tabs & Final Auth -->
+  <rect x="814" y="460" width="292" height="174" rx="8" fill="#1e293b" stroke="#c084fc"/>
+  <text x="828" y="483" fill="#e9d5ff" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">确认下一步 ➔ 注入防护并自动开 4 窗</text>
+  <text x="828" y="504" fill="#cbd5e1" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">• 自动挂载 CJK 字体屏蔽扩展 (消除+18红标)</text>
+  <text x="828" y="523" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">① ip.net.coffee/claude/ (90+分/WebRTC绿)</text>
+  <text x="828" y="542" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">② ping0.cc/ (纯净度与 AI 适用性绿)</text>
+  <text x="828" y="561" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">③ fuck-claude.com/zh/ (环境分极低 &lt;30)</text>
+  <text x="828" y="580" fill="#fde047" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">④ claude.ai/login (登录账号并给 ccdt 授权)</text>
+  <text x="828" y="616" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">03-roxy-claude-auth.ps1 / .sh</text>
+
+  <!-- Connecting Arrows -->
+  <path d="M 318 475 L 386 246" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <path d="M 318 508 L 386 420" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+  <path d="M 742 584 L 810 210" fill="none" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <path d="M 742 275 L 810 300" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrowGreen)"/>
+  <path d="M 742 420 L 810 400" fill="none" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrowAmber)"/>
+</svg>

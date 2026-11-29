@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" width="1040" height="320">
+  <rect width="1040" height="320" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="1038" height="318" rx="14" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <text x="32" y="40" fill="#f8fafc" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="700">第三步：Roxy 指纹窗口启动自动打开的 4 个自检与授权标签页核对图</text>
+  <text x="32" y="64" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13">脚本通过 Roxy Local API 自动注入与远程 Linux 服务器一致的代理 IP、时区、en-US 语言及 CJK 中文字体探测屏蔽扩展</text>
+
+  <!-- Tab 1 -->
+  <rect x="30" y="88" width="232" height="198" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="30" y="88" width="232" height="34" rx="10" fill="#065f46"/>
+  <text x="146" y="110" text-anchor="middle" fill="#ecfdf5" font-family="Consolas, sans-serif" font-size="13" font-weight="700">标签 1: ip.net.coffee/claude</text>
+  <text x="46" y="146" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">✔ 核对达标项：</text>
+  <text x="46" y="172" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 信任评分 &gt;= 90 分</text>
+  <text x="46" y="196" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 住宅属性 Residential</text>
+  <text x="46" y="220" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• DNS 出口无国内泄漏</text>
+  <text x="46" y="244" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• WebRTC 替换全绿不漏</text>
+
+  <!-- Tab 2 -->
+  <rect x="279" y="88" width="232" height="198" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="279" y="88" width="232" height="34" rx="10" fill="#065f46"/>
+  <text x="395" y="110" text-anchor="middle" fill="#ecfdf5" font-family="Consolas, sans-serif" font-size="13" font-weight="700">标签 2: ping0.cc</text>
+  <text x="295" y="146" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">✔ 核对达标项：</text>
+  <text x="295" y="172" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 显示 IP 与服务端一致</text>
+  <text x="295" y="196" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• IP 类型：家庭宽带 IP</text>
+  <text x="295" y="220" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 风控纯净度绿色低风险</text>
+  <text x="295" y="244" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• AI 适用性指标为绿色</text>
+
+  <!-- Tab 3 -->
+  <rect x="528" y="88" width="232" height="198" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="528" y="88" width="232" height="34" rx="10" fill="#065f46"/>
+  <text x="644" y="110" text-anchor="middle" fill="#ecfdf5" font-family="Consolas, sans-serif" font-size="13" font-weight="700">标签 3: fuck-claude.com</text>
+  <text x="544" y="146" fill="#34d399" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">✔ 核对达标项：</text>
+  <text x="544" y="172" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 总风控分压至 1~2 / 100</text>
+  <text x="544" y="196" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 已安装中文字体：+0</text>
+  <text x="544" y="220" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">• 时区与语言：+0 (en-US)</text>
+  <text x="544" y="244" fill="#94a3b8" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="11.5">*(注: Win+2/Mac+1 为系统底分)</text>
+
+  <!-- Tab 4 -->
+  <rect x="777" y="88" width="233" height="198" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="777" y="88" width="233" height="34" rx="10" fill="#b45309"/>
+  <text x="893" y="110" text-anchor="middle" fill="#fffbeb" font-family="Consolas, sans-serif" font-size="13" font-weight="700">标签 4: claude.ai/login</text>
+  <text x="793" y="146" fill="#fbbf24" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="13" font-weight="700">🔑 完成登录与授权：</text>
+  <text x="793" y="172" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">1. 用谷歌或邮箱验证码登录</text>
+  <text x="793" y="196" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">2. 本机终端运行 ccdt</text>
+  <text x="793" y="220" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">3. 复制 OAuth 链接粘贴至此</text>
+  <text x="793" y="244" fill="#e2e8f0" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="12">4. 点 Authorize 粘回授权码</text>
+</svg>

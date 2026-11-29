@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 430" width="1040" height="430">
+  <rect width="1040" height="430" rx="14" fill="#0d1117"/>
+  <rect x="1" y="1" width="1038" height="428" rx="14" fill="none" stroke="#30363d" stroke-width="1.5"/>
+
+  <!-- Terminal Window Titlebar -->
+  <rect x="0" y="0" width="1040" height="38" rx="14" fill="#161b22"/>
+  <rect x="0" y="24" width="1040" height="14" fill="#161b22"/>
+  <circle cx="22" cy="19" r="6" fill="#ff5f56"/>
+  <circle cx="42" cy="19" r="6" fill="#ffbd2e"/>
+  <circle cx="62" cy="19" r="6" fill="#27c93f"/>
+  <text x="520" y="24" text-anchor="middle" fill="#8b949e" font-family="Consolas, monospace" font-size="13">root@linux-server: ~/02-deploy-server.sh  (分支 2B：原始服务器 vs 挂载静态家宽双列对比预览示意图)</text>
+
+  <!-- Terminal Content -->
+  <g font-family="Consolas, PingFang SC, Microsoft YaHei, monospace" font-size="13.5">
+    <text x="28" y="68" fill="#58a6ff">&gt; 请输入购买的静态家宽代理 (格式 IP:端口:账号:密码): <tspan fill="#f0f6fc">203.0.113.88:443:demoUser:demoPass99</tspan></text>
+    <text x="28" y="92" fill="#8b949e">  [解析预览] Host=203.0.113.88 | Port=443 | User=demoUser | Pass=demo****99 | 协议实测: HTTP 可用</text>
+
+    <text x="28" y="124" fill="#e6edf3" font-weight="700">+--------------------+----------------------------+----------------------------+--------------------+</text>
+    <text x="28" y="146" fill="#e6edf3" font-weight="700">| 检测指标           | 原始服务器直连 (修改前)    | 挂载静态家宽后 (修改后)    | 对比与达标状态     |</text>
+    <text x="28" y="168" fill="#e6edf3" font-weight="700">+--------------------+----------------------------+----------------------------+--------------------+</text>
+
+    <text x="28" y="191" fill="#c9d1d9">| Claude 实际出口 IP | <tspan fill="#f85149">198.51.100.20</tspan>              | <tspan fill="#3fb950">203.0.113.88</tspan>               | <tspan fill="#3fb950">✔ 已切至静态家宽</tspan>   |</text>
+    <text x="28" y="214" fill="#c9d1d9">| ip.net.coffee 评分 | <tspan fill="#f85149">62 / 100 (偏低风险)</tspan>        | <tspan fill="#3fb950">90 / 100 (纯净优异)</tspan>        | <tspan fill="#3fb950">✔ +28 分 (&gt;=90达标)</tspan>|</text>
+    <text x="28" y="237" fill="#c9d1d9">| IP 原生属性        | <tspan fill="#f85149">机房 IDC (Datacenter)</tspan>      | <tspan fill="#3fb950">住宅家宽 ISP (Residential)</tspan> | <tspan fill="#3fb950">✔ 机房 ➔ 真家宽</tspan>    |</text>
+    <text x="28" y="260" fill="#c9d1d9">| 历史滥用评分       | <tspan fill="#d29922">0.0306 (High)</tspan>              | <tspan fill="#3fb950">0.0012 (Low)</tspan>               | <tspan fill="#3fb950">✔ 滥用风险骤降</tspan>     |</text>
+    <text x="28" y="283" fill="#c9d1d9">| 拟对齐系统时区     | <tspan fill="#d29922">US/Eastern (不一致)</tspan>        | <tspan fill="#3fb950">America/Los_Angeles</tspan>        | <tspan fill="#3fb950">✔ 自动对齐时区</tspan>     |</text>
+    <text x="28" y="306" fill="#c9d1d9">| 本地环境风控分     | <tspan fill="#3fb950">5 / 100</tspan>                    | <tspan fill="#3fb950">5 / 100</tspan>                    | <tspan fill="#3fb950">✔ 极低风险 (&lt;30)</tspan>   |</text>
+    <text x="28" y="329" fill="#c9d1d9">| ping0.cc 复核直链  | https://ping0.cc/ip/...    | https://ping0.cc/ip/...    | <tspan fill="#58a6ff">ℹ 浏览器可视核验</tspan>   |</text>
+
+    <text x="28" y="352" fill="#e6edf3" font-weight="700">+--------------------+----------------------------+----------------------------+--------------------+</text>
+    <text x="28" y="382" fill="#f0883e" font-weight="700">👉 对比预览确认无误，按 [Enter / 输入 y] 进入下一步部署 ccdt 并全链路绑定此代理</text>
+    <text x="28" y="405" fill="#8b949e">   (输入 r 重新填写其他静态代理测试  |  输入 n 安全退出不修改系统): <tspan fill="#3fb950" font-weight="700">y█</tspan></text>
+  </g>
+</svg>

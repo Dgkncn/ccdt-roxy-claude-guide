@@ -1,0 +1,355 @@
+#!/usr/bin/env node
+/**
+ * 第三步核心驱动 (Windows & macOS 通用)：
+ *   通过 RoxyBrowser Local API 自动创建与远程 Linux 服务器一致环境（时区、语言文字、地域、代理 IP）的指纹窗口，
+ *   自动注入中文字体探测屏蔽扩展，并自动打开 4 个自检与登录授权窗口。
+ *
+ * 支持两种模式:
+ *   • 模式 1 (场景 3.1): 针对原生环境满足的远程服务器 -> 挂远程服务器 IP 代理
+ *   • 模式 2 (场景 3.2): 针对挂静态家宽的远程服务器   -> 挂购买的同款静态家宽 IP 代理
+ *
+ * 仓库主页: https://github.com/Dgkncn/ccdt-roxy-claude-guide
+ * 联系推特: https://x.com/zixunclub (@zixunclub) | AI 商店: https://51xueai.org
+ */
+
+import readline from 'node:readline/promises';
+import { stdin as input, stdout as output } from 'node:process';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SHIELD_EXT_DIR = path.resolve(__dirname, 'roxy-cjk-shield');
+const IS_MAC = process.platform === 'darwin';
+
+// RoxyBrowser 附录标准时区映射表
+const ROXY_TZ_MAP = {
+  'America/Los_Angeles': 'GMT-08:00 America/Los_Angeles',
+  'America/Vancouver': 'GMT-08:00 America/Vancouver',
+  'America/Denver': 'GMT-07:00 America/Denver',
+  'America/Phoenix': 'GMT-07:00 America/Phoenix',
+  'America/Chicago': 'GMT-06:00 America/Chicago',
+  'America/New_York': 'GMT-05:00 America/New_York',
+  'America/Toronto': 'GMT-05:00 America/Toronto',
+  'America/Sao_Paulo': 'GMT-03:00 America/Sao_Paulo',
+  'Europe/London': 'GMT+00:00 Europe/London',
+  'Europe/Dublin': 'GMT+00:00 Europe/Dublin',
+  'Europe/Paris': 'GMT+01:00 Europe/Paris',
+  'Europe/Berlin': 'GMT+01:00 Europe/Berlin',
+  'Europe/Amsterdam': 'GMT+01:00 Europe/Amsterdam',
+  'Europe/Frankfurt': 'GMT+01:00 Europe/Berlin',
+  'Asia/Singapore': 'GMT+08:00 Asia/Singapore',
+  'Asia/Tokyo': 'GMT+09:00 Asia/Tokyo',
+  'Asia/Seoul': 'GMT+09:00 Asia/Seoul',
+  'Australia/Sydney': 'GMT+10:00 Australia/Sydney',
+};
+
+function parseProxyInput(raw) {
+  const s = raw.trim();
+  const urlMatch = s.match(/^(https?|socks5h?):\/\/([^:@]+):([^@]+)@([^:/]+):(\d+)$/i);
+  if (urlMatch) {
+    return {
+      protoHint: urlMatch[1].toUpperCase().startsWith('SOCKS') ? 'SOCKS5' : 'HTTP',
+      user: urlMatch[2],
+      pass: urlMatch[3],
+      host: urlMatch[4],
+      port: urlMatch[5],
+    };
+  }
+  const parts = s.split(':');
+  if (parts.length >= 4) {
+    const [host, port, user, ...rest] = parts;
+    return { protoHint: '', host, port, user, pass: rest.join(':') };
+  }
+  return null;
+}
+
+function curlViaProxy(proxyUrl, targetUrl, extraHeaders = []) {
+  const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
+  const args = ['-fsSL', '-m', '10', '-x', proxyUrl];
+  for (const h of extraHeaders) args.push('-H', h);
+  args.push(targetUrl);
+  try {
+    return execFileSync(curlBin, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+function probeProxyAndGeo(p) {
+  const candidates = p.protoHint === 'SOCKS5'
+    ? [['SOCKS5', `socks5h://${p.user}:${p.pass}@${p.host}:${p.port}`], ['HTTP', `http://${p.user}:${p.pass}@${p.host}:${p.port}`]]
+    : [['HTTP', `http://${p.user}:${p.pass}@${p.host}:${p.port}`], ['SOCKS5', `socks5h://${p.user}:${p.pass}@${p.host}:${p.port}`]];
+
+  for (const [category, curlProxy] of candidates) {
+    const trace = curlViaProxy(curlProxy, 'https://claude.ai/cdn-cgi/trace');
+    const ipMatch = trace.match(/^ip=(.+)$/m);
+    if (ipMatch) {
+      const exitIp = ipMatch[1].trim();
+      const locMatch = trace.match(/^loc=(.+)$/m);
+      const loc = locMatch ? locMatch[1].trim() : 'US';
+      let country = loc, city = '', ianaTz = '', trustScore = '未知', isRes = '未知';
+
+      const riskRaw = curlViaProxy(curlProxy, `https://ip.net.coffee/api/iprisk/${exitIp}`, ['Referer: https://ip.net.coffee/claude/']);
+      if (riskRaw) {
+        try {
+          const r = JSON.parse(riskRaw);
+          country = r.country || country;
+          city = r.city || '';
+          ianaTz = r.timezone || '';
+          if (r.trust_score !== undefined && r.trust_score !== null) trustScore = `${r.trust_score} / 100`;
+          if (r.isResidential !== undefined) isRes = r.isResidential ? '住宅家宽 ISP' : '机房/非住宅';
+        } catch {}
+      }
+      if (!ianaTz) {
+        const apiRaw = curlViaProxy(curlProxy, `http://ip-api.com/json/${exitIp}?fields=country,city,timezone`);
+        if (apiRaw) {
+          try {
+            const a = JSON.parse(apiRaw);
+            country = a.country || country;
+            city = a.city || city;
+            ianaTz = a.timezone || '';
+          } catch {}
+        }
+      }
+      return { ok: true, category, exitIp, country, city, ianaTz, trustScore, isRes };
+    }
+  }
+  return { ok: false };
+}
+
+async function roxyRequest(baseUrl, token, method, apiPath, data = {}) {
+  const qs = method === 'GET'
+    ? new URLSearchParams(Object.entries(data).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString()
+    : '';
+  const url = qs ? `${baseUrl}${apiPath}?${qs}` : `${baseUrl}${apiPath}`;
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json', token },
+    body: method === 'POST' ? JSON.stringify(data) : undefined,
+  });
+  return res.json();
+}
+
+async function main() {
+  const rl = readline.createInterface({ input, output });
+  console.log('=========================================================================');
+  console.log('   第三步：Roxy 指纹窗口自动对齐环境 + 自动开四窗自检与 Claude 授权工具  ');
+  console.log(`   当前本机系统: ${IS_MAC ? 'macOS' : 'Windows'}  |  已内置 CJK 中文字体探测屏蔽扩展`);
+  console.log('=========================================================================');
+  console.log('准备工作：请确保已打开 RoxyBrowser 客户端并登录，左侧【API】已开启开关。\n');
+
+  let token = process.env.ROXY_API_KEY || '';
+  const tokPrompt = token
+    ? `> 请输入 Roxy API 密钥 [直接回车使用已保存的 ${token.slice(0, 4)}****${token.slice(-4)}]: `
+    : '> 请输入 Roxy API 密钥 (左侧【API】页面复制): ';
+  const tokInput = (await rl.question(tokPrompt)).trim();
+  if (tokInput) token = tokInput;
+  if (!token) {
+    console.error('❌ API 密钥不能为空！');
+    rl.close();
+    process.exit(1);
+  }
+
+  const defPort = process.env.ROXY_API_PORT || '50000';
+  const portInput = (await rl.question(`> 请输入 Roxy API 端口 [直接回车默认 ${defPort}]: `)).trim();
+  const port = Number(portInput || defPort);
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  // 校验 Roxy API 连通性
+  let health;
+  try {
+    health = await roxyRequest(baseUrl, token, 'GET', '/health');
+  } catch (e) {
+    console.error(`❌ 无法连接本机 RoxyBrowser API (${baseUrl}/health): ${e.message}`);
+    console.error('请确认 RoxyBrowser 客户端已打开，且左侧【API】开关处于开启状态！');
+    rl.close();
+    process.exit(1);
+  }
+  if (health.code !== 0) {
+    console.error('❌ Roxy API 鉴权失败，请检查 API 密钥是否正确:', JSON.stringify(health));
+    rl.close();
+    process.exit(1);
+  }
+  console.log('✅ RoxyBrowser API 连接与鉴权成功！\n');
+
+  console.log('请选择你的远程 Linux 服务器对应的环境模式：');
+  console.log('  [1] 场景 3.1：服务器原生环境达标 (挂第 2A 步生成的【远程服务器 IP 代理串】)');
+  console.log('  [2] 场景 3.2：服务器挂了静态家宽 (挂第 2B 步购买的【同款静态家宽 IP 代理串】)');
+  const modeAns = (await rl.question('> 请选择模式 [1 或 2，默认 2]: ')).trim() || '2';
+  const isMode1 = modeAns === '1';
+
+  let parsed = null;
+  let geo = null;
+  while (true) {
+    console.log('\n-------------------------------------------------------------------------');
+    console.log(isMode1
+      ? '请输入第 2A 步远程服务器输出的代理串（标准格式：服务器IP:端口:账号:密码）'
+      : '请输入你购买的静态家宽代理串（标准格式：IP:端口:账号:密码）');
+    console.log('格式示例：203.0.113.88:443:demoUser:demoPass99');
+    console.log('-------------------------------------------------------------------------');
+    const rawProxy = (await rl.question('> 请输入代理信息: ')).trim();
+    parsed = parseProxyInput(rawProxy);
+    if (!parsed) {
+      console.log('  [!] 格式解析失败！请按 IP:端口:账号:密码 四段格式输入。');
+      continue;
+    }
+
+    const maskPass = parsed.pass.length > 4
+      ? `${parsed.pass.slice(0, 2)}****${parsed.pass.slice(-2)} (共 ${parsed.pass.length} 位)`
+      : `**** (共 ${parsed.pass.length} 位)`;
+
+    console.log('\n  [代理字段解析预览]');
+    console.log(`  • 代理地址 (Host) : ${parsed.host}`);
+    console.log(`  • 代理端口 (Port) : ${parsed.port}`);
+    console.log(`  • 代理账号 (User) : ${parsed.user}`);
+    console.log(`  • 代理密码 (Pass) : ${maskPass}`);
+    console.log('  正在通过该代理自动探测出口地域、时区与纯净度评分...');
+
+    geo = probeProxyAndGeo(parsed);
+    if (!geo.ok) {
+      console.log('  [✘] 代理连通探测失败！无法经该代理访问 claude.ai，请核对地址、端口、账号密码或防火墙。');
+      const retry = (await rl.question('  按 [Enter / r] 重新输入，或输入 n 退出: ')).trim();
+      if (/^n$/i.test(retry)) { rl.close(); process.exit(0); }
+      continue;
+    }
+
+    const roxyTz = ROXY_TZ_MAP[geo.ianaTz] || '';
+    const tzDisplay = roxyTz || `${geo.ianaTz || '自动跟随代理 IP 时区'}`;
+    const winOsLabel = IS_MAC ? 'macOS (匹配本机渲染引擎)' : 'Windows 11 (匹配本机渲染引擎)';
+    const profileName = isMode1
+      ? `Claude-3.1-ServerSync-${geo.exitIp}`
+      : `Claude-3.2-StaticISP-${geo.exitIp}`;
+
+    console.log('\n+----------------------+----------------------------------------------------+');
+    console.log('| 指纹窗口配置项       | 自动对齐预览值 (与远程 Linux 服务端环境保持一致)   |');
+    console.log('+----------------------+----------------------------------------------------+');
+    console.log(`| 窗口名称             | ${profileName}`);
+    console.log(`| 对应业务场景         | ${isMode1 ? '3.1 挂远程服务器 IP 代理' : '3.2 挂同款静态家宽 IP 代理'}`);
+    console.log(`| 模拟系统内核         | ${winOsLabel} + 最新 Chrome 内核`);
+    console.log(`| 代理协议与出口 IP    | ${geo.category} -> ${geo.exitIp} (${geo.country} / ${geo.city})`);
+    console.log(`| 信任评分与属性       | ip.net.coffee: ${geo.trustScore} | ${geo.isRes}`);
+    console.log(`| 同步锁定时区         | ${tzDisplay}`);
+    console.log('| 锁定语言与文字       | en-US (美式英语界面与请求头)                       |');
+    console.log('| 高危特征消除加固     | 挂载 CJK 中文字体屏蔽扩展 + WebRTC 替换 + 随机 MAC |');
+    console.log('| 启动自动打开 4 窗口  | ip.net.coffee | ping0.cc | fuck-claude | claude.ai |');
+    console.log('+----------------------+----------------------------------------------------+');
+
+    const confirm = (await rl.question('👉 [下一步交互确认] 按 [Enter / y] 立即创建并打开该指纹窗口 (输入 r 重填 | 输入 n 退出): ')).trim();
+    if (/^r$/i.test(confirm)) continue;
+    if (/^n$/i.test(confirm)) { console.log('已取消退出。'); rl.close(); process.exit(0); }
+    parsed.profileName = profileName;
+    parsed.roxyTz = roxyTz;
+    break;
+  }
+
+  rl.close();
+
+  // 获取 workspaceId
+  const wsRes = await roxyRequest(baseUrl, token, 'GET', '/browser/workspace', { page_index: 1, page_size: 15 });
+  if (wsRes.code !== 0 || !wsRes.data?.rows?.length) {
+    console.error('❌ 获取 Roxy 工作空间失败:', JSON.stringify(wsRes));
+    process.exit(1);
+  }
+  const workspaceId = wsRes.data.rows[0].id;
+
+  // 检查同名窗口防重复创建
+  let dirId = null;
+  const listRes = await roxyRequest(baseUrl, token, 'GET', '/browser/list_v3', { workspaceId, page_index: 1, page_size: 50 });
+  if (listRes.code === 0 && Array.isArray(listRes.data?.rows)) {
+    const found = listRes.data.rows.find((r) => r.windowName === parsed.profileName);
+    if (found) dirId = found.dirId;
+  }
+
+  const fingerInfo = {
+    isLanguageBaseIp: false,
+    language: 'en-US',
+    isDisplayLanguageBaseIp: false,
+    displayLanguage: 'en-US',
+    isTimeZone: parsed.roxyTz ? false : true,
+    ...(parsed.roxyTz ? { timeZone: parsed.roxyTz } : {}),
+    isPositionBaseIp: true,
+    position: 1,
+    fontType: true,
+    webRTC: 0,
+    canvas: true,
+    webGL: true,
+    audioContext: true,
+    clientRects: true,
+    deviceInfo: true,
+    deviceNameSwitch: true,
+    macInfo: true,
+    hardwareConcurrent: '8',
+    deviceMemory: '8',
+    portScanProtect: true,
+    startupParam: `--load-extension=${SHIELD_EXT_DIR}`,
+  };
+
+  const payload = {
+    workspaceId,
+    windowName: parsed.profileName,
+    coreType: 'Chrome',
+    useLatestCore: 1,
+    os: IS_MAC ? 'macOS' : 'Windows',
+    ...(IS_MAC ? {} : { osVersion: '11' }),
+    searchEngine: 'Google',
+    defaultOpenUrl: [
+      'https://ip.net.coffee/claude/',
+      'https://ping0.cc/',
+      'https://fuck-claude.com/zh/',
+      'https://claude.ai/login',
+    ],
+    windowRemark: `与远程 Linux 服务端同步 | ${geo.exitIp} (${geo.country}/${geo.city}) | ${geo.ianaTz}`,
+    proxyInfo: {
+      proxyMethod: 'custom',
+      proxyCategory: geo.category,
+      ipType: 'IPV4',
+      host: parsed.host,
+      port: String(parsed.port),
+      proxyUserName: parsed.user,
+      proxyPassword: parsed.pass,
+      checkChannel: 'IP-API',
+    },
+    fingerInfo,
+  };
+
+  if (dirId) {
+    await roxyRequest(baseUrl, token, 'POST', '/browser/close', { dirId }).catch(() => {});
+    const mdf = await roxyRequest(baseUrl, token, 'POST', '/browser/mdf', { ...payload, dirId });
+    if (mdf.code !== 0) {
+      console.error('❌ 更新窗口失败:', JSON.stringify(mdf));
+      process.exit(1);
+    }
+    console.log(`✅ 已更新同名指纹窗口 [${parsed.profileName}] (dirId = ${dirId})`);
+  } else {
+    const cr = await roxyRequest(baseUrl, token, 'POST', '/browser/create', payload);
+    if (cr.code !== 0) {
+      console.error('❌ 创建窗口失败:', JSON.stringify(cr));
+      process.exit(1);
+    }
+    dirId = cr.data?.dirId || cr.data?.id || cr.data;
+    console.log(`✅ 已创建指纹窗口 [${parsed.profileName}] (dirId = ${dirId})`);
+  }
+
+  console.log('🚀 正在启动指纹浏览器并自动打开 4 个自检与登录标签页...');
+  const openRes = await roxyRequest(baseUrl, token, 'POST', '/browser/open', {
+    dirId,
+    args: [`--load-extension=${SHIELD_EXT_DIR}`],
+  });
+  if (openRes.code !== 0) {
+    console.warn('⚠️ 启动提示 (若首次打开提示下载内核失败，请先暂时关闭本机翻墙系统代理，在 Roxy 列表点【打开】直连下载完 Chrome 内核即可):', JSON.stringify(openRes));
+  } else {
+    console.log('\n=========================================================================');
+    console.log('🎉 指纹浏览器已成功弹出并打开 4 个窗口！最后一步完成 Claude 授权：');
+    console.log('  1. 先看前 3 个标签页确认：ip.net.coffee (>=90全绿)、ping0.cc (绿)、fuck-claude (<30)');
+    console.log('  2. 在第 4 个标签页 (claude.ai/login) 登录你的 Claude 账号');
+    console.log('  3. 在本机终端进入项目目录运行: ccdt');
+    console.log('  4. 复制终端打印的 https://claude.ai/oauth/authorize?... 链接粘贴进该指纹窗口点 Authorize，把授权码粘回终端即可！');
+    console.log('=========================================================================\n');
+  }
+}
+
+main().catch((err) => {
+  console.error('❌ 运行出错:', err);
+  process.exit(1);
+});

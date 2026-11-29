@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "US Standard Font Privacy Guard",
+  "version": "1.0.0",
+  "description": "Prevents Canvas and FontFace probing of host OS CJK font families while preserving normal page rendering.",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["shield.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    }
+  ]
+}

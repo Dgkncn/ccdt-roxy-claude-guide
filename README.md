@@ -1,0 +1,236 @@
+# CCDT + RoxyBrowser Claude 防封全链路部署套件与分步教程
+
+[![Twitter Contact](https://img.shields.io/badge/Twitter_%2F_X-@zixunclub-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/zixunclub)
+[![AI Store](https://img.shields.io/badge/AI_商店-51xueai.org-10B981?style=for-the-badge)](https://51xueai.org)
+[![Platform](https://img.shields.io/badge/Platform-Linux_%7C_Windows_%7C_macOS-0078D6?style=for-the-badge)](#)
+[![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](./LICENSE)
+
+> 🐦 **有任何问题联系推特：[https://x.com/zixunclub](https://x.com/zixunclub)（`@zixunclub`）**  
+> 🛒 **AI 商店：[https://51xueai.org](https://51xueai.org)**  
+> ✦ **作者 / 归属**：`nnnnbbbplus`（[@Dgkncn](https://github.com/Dgkncn)）整理与自动化脚本原创开源
+
+一套面向 **官方 Claude Pro / Max 订阅账号长期稳用** 的三步全流程自动化工具箱与保姆级教程：
+将官方 Claude Code 集中运行在你自己的 Linux 服务器上，通过加密反向隧道操作你的多台电脑（Windows / macOS / 内网无公网主机），同时通过 **Roxy 指纹浏览器开放 API** 在本机一键生成与远程服务器**同时区、同地域、同家宽出口 IP、屏蔽中文字体特征**的干净浏览器环境完成网页登录与 OAuth 授权。
+
+---
+
+## 📖 目录导航
+
+- [一、前提准备说明（服务器配置 / 所需软件 / 四大风控标准）](#一前提准备说明服务器配置--所需软件--四大风控标准)
+- [二、开源借鉴与致谢出处（Attribution & Credits）](#二开源借鉴与致谢出处attribution--credits)
+- [三、全景脑图与开源教程图（一眼看懂三步双分支）](#三全景脑图与开源教程图一眼看懂三步双分支)
+- [四、三步快速执行与分步教程索引](#四三步快速执行与分步教程索引)
+- [五、仓库目录结构](#五仓库目录结构)
+- [六、⚠️ 核心防封注意事项](#六️-核心防封注意事项)
+- [📬 联系方式与问题反馈](#-联系方式与问题反馈-contact--links)
+
+---
+
+## 一、前提准备说明（服务器配置 / 所需软件 / 四大风控标准）
+
+### 1. 远程 Linux 服务器配置要求
+
+| 配置项 | 最低要求 | 推荐配置与说明 |
+| :--- | :--- | :--- |
+| **操作系统** | Ubuntu 22.04+ / Debian 12+ / Armbian 13+ | 推荐 **Debian 12/13** 或 **Ubuntu 24.04 LTS**（6.x 内核支持 Landlock 安全隔离） |
+| **CPU 与架构** | 1 核 `x86_64`（或 `arm64`） | 代码编译与测试均在你本机执行，服务端仅运行 Claude Code 控制层，低配小机即可 |
+| **内存与 Swap** | **1 GB 物理内存 + 1 GB Swap** | 单个活跃会话约占 300 MB；1 GB 小机型脚本会自动写入 `PROXY_MAX_RUNS='1'` 防爆内存；2 GB+ 可多并发 |
+| **磁盘与端口** | 剩余磁盘 `>= 5 GB`；仅开放 **1 个 TCP 端口** | 默认控制端口为 `8787/TCP`，本机客户端全部主动向外连接，被控电脑无需公网 IP 或端口映射 |
+| **出口 IP 选择** | 方案 2A：原生家宽 VPS / 海外家里云<br>方案 2B：普通高速机房 VPS + **静态住宅家宽代理** | 若服务器自身是机房 IP（如常见廉价 VPS），无需换机器，在第二步挂载一条 `>=90` 分的静态家宽 ISP 代理即可实现“高速中转 + 纯净家宽落地” |
+
+### 2. 本机电脑（Windows / macOS）所需软件
+
+1. **操作系统**：Windows 10 / 11（x64）或 macOS 12 Monterey 及以上（Apple Silicon / Intel）。
+2. **RoxyBrowser 指纹浏览器**（免费版即可，自带免费独立窗口额度与本地 OpenAPI）：
+   - 官方下载：[https://roxybrowser.com/zh/download](https://roxybrowser.com/zh/download)
+   - 安装登录账号后，在客户端左侧菜单点击 **【API】** ➔ 开启 **【API 接口状态】** 开关，即可查看你的 `API 密钥` 与端口（默认 `50000`）。
+3. **Node.js 运行时（免手动安装）**：
+   - 第二步安装 `ccdt` 客户端时，安装包已自带独立 Node.js 运行时；第三步脚本会自动检测并直接复用 `ccdt` 内置的 Node，开箱即用。
+
+### 3. 四大 Claude 登录环境核验金标准
+
+本项目所有检测脚本与自检窗口均严格围绕以下 4 条实战标准构建：
+
+1. **[ip.net.coffee/claude/](https://ip.net.coffee/claude/)**：信任评分 **`>= 90` 分**，且原生属性为 **住宅家宽（`Residential = true, Datacenter = false`）**。
+2. **DNS 与 WebRTC 零泄漏**：`claude.ai` 与默认出口路由一致，无国内/港澳递归 DNS 抢答，浏览器 WebRTC 不暴露本机局域网或真实公网 IP（全绿）。
+3. **[ping0.cc](https://ping0.cc/)**：IP 类型显示为**家庭宽带**，风控纯净度与 **AI 适用性均为绿色**。
+4. **[fuck-claude.com](https://fuck-claude.com/zh/)**：客户端环境中国特征风控分 **`< 30` 分**（本套件内置 CJK 中文字体探测屏蔽扩展，可将中文 Windows/Mac 压至 **`1～2 / 100` 理论极限低分**）。
+
+---
+
+## 二、开源借鉴与致谢出处（Attribution & Credits）
+
+本教程与自动化脚本套件站在以下优秀开源项目与社区经验的肩膀上构建，特此致谢：
+
+- **远程隧道与多端会话核心引擎**：[**`sun168567/cc-desk-tunnel`**](https://github.com/sun168567/cc-desk-tunnel)（作者 [@sun168567](https://github.com/sun168567)，Apache License 2.0）—— 提供了不修改官方 Claude Code 本体、经加密反向隧道操作多台内网电脑的完整服务端与 `ccdt` 客户端实现。
+- **指纹浏览器本地自动化接口规范**：[**`roxybrowserlabs/local-API`**](https://github.com/roxybrowserlabs/local-API) 与 [**`roxybrowserlabs/roxybrowser-mcp-server`**](https://github.com/roxybrowserlabs/roxybrowser-mcp-server) —— 提供了 RoxyBrowser OpenAPI 3.0 的工作空间、代理与浏览器指纹参数标准。
+- **环境检测站点与社区防封经验**：感谢 `ip.net.coffee`、`ping0.cc`、`fuck-claude.com` 提供的免费检测工具，以及 [**LinuxDo 开源社区**](https://linux.do/) 众多开发者关于真实家宽环境对齐、原生 CLI 调用与 5 小时窗口保护的实践分享。
+
+---
+
+## 三、全景脑图与开源教程图（一眼看懂三步双分支）
+
+### 1. 高清三步全链路开源架构脑图
+
+<p align="center">
+  <img src="./assets/workflow-mindmap.svg" alt="Claude + CC-Desk-Tunnel + Roxy 指纹浏览器三步全景脑图" width="100%" />
+</p>
+
+> 📘 **详细脑图文字拆解说明文档**：请阅读 [**docs/00-全流程脑图与架构总览.md**](./docs/00-全流程脑图与架构总览.md)
+
+### 2. Mermaid 完整交互决策流程图
+
+```mermaid
+flowchart TD
+    Start(["准备远程 Linux 服务器 + 本机 Windows / macOS"]) --> Step1["第一步：运行 01-check-server.sh\n扫描硬件/MAC指纹/IP信任分/家宽属性/DNS/环境分\n在 Linux 终端输出报告并缓存原始基线"]
+    Step1 --> Judge{"服务器原生环境是否满足\n>=90分真家宽 & 环境分<30?"}
+
+    Judge -- "满足 (分支 2A)" --> S2A_Preview["打印【2A 原生达标汇总预览表格】\n可选开启服务器轻量带密代理 (供 3.1 用)"]
+    S2A_Preview --> S2A_Gate{"交互确认：下一步?"}
+    S2A_Gate -- "确认下一步" --> S2A_Run["对齐系统时区 + 部署 cc-desk-tunnel & ccdt\n输出连接三要素 + 服务器代理串 IP:端口:账号:密码"]
+
+    Judge -- "不满足 (分支 2B)" --> S2B_Input["输入框填写购买的静态家宽 (IP:端口:账号:密码)\n打印字段解析预览确认"]
+    S2B_Input --> S2B_Retest["挂静态代理在 Linux 重测并打印双列对比表：\n【原始服务器直连结果】 vs 【挂静态家宽后结果】"]
+    S2B_Retest --> S2B_Gate{"交互确认：下一步 / 换IP重测?"}
+    S2B_Gate -- "换代理 (r)" --> S2B_Input
+    S2B_Gate -- "确认下一步" --> S2B_Run["对齐静态IP时区 + 三层全链路绑定代理 (含SOCKS5桥)\n部署 cc-desk-tunnel & ccdt 并输出连接三要素"]
+
+    S2A_Run --> LocalClient["本机运行安装脚本 (Win .ps1 / Mac .sh)\n输入三要素表格预览确认 -> 自动安装并登录 ccdt"]
+    S2B_Run --> LocalClient
+
+    LocalClient --> Step3["第三步：运行 03-roxy-claude-auth (Win / Mac)\n填入 Roxy API 密钥与端口，选择对应场景"]
+    Step3 -- "场景 3.1 (原生满足机)" --> M31["粘贴 2A 输出的远程服务器代理串\n自动同步服务器时区/地域/英文环境"]
+    Step3 -- "场景 3.2 (挂静态家宽机)" --> M32["粘贴购买的同款静态家宽代理串\n自动同步静态 IP 时区/地域/英文环境"]
+
+    M31 --> RoxyOpen["预览确认下一步 -> 调用 Roxy API 创建并打开窗口\n自动注入 CJK 字体探测屏蔽扩展 + WebRTC 替换"]
+    M32 --> RoxyOpen
+    RoxyOpen --> Tabs["自动打开 4 个窗口自检与登录：\nip.net.coffee | ping0.cc | fuck-claude.com | claude.ai\n登录 Claude 后配合本机 ccdt 粘贴 OAuth 链接完成授权"]
+```
+
+### 3. Linux 终端双列对比表格预览与四窗自检示意图
+
+<p align="center">
+  <img src="./assets/terminal-preview-demo.svg" alt="第二步分支2B原始与挂静态家宽双列对比表格预览" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/roxy-4tabs-guide.svg" alt="第三步Roxy指纹窗口四站自检与授权核对图" width="100%" />
+</p>
+
+---
+
+## 四、三步快速执行与分步教程索引
+
+你可以克隆本仓库到本地，也可以直接在对应终端按下面的一键命令分步运行：
+
+### 第一步：检测远程 Linux 服务器环境
+📘 **详细图文教程**：[**docs/01-第一步-检测远程服务器环境教程.md**](./docs/01-第一步-检测远程服务器环境教程.md)
+
+在远程 Linux 服务器 SSH 终端执行：
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Dgkncn/ccdt-roxy-claude-guide/main/scripts/linux/01-check-server.sh
+bash 01-check-server.sh
+```
+
+---
+
+### 第二步：表格预览确认 + 部署服务端与本机客户端
+📘 **详细图文教程**：[**docs/02-第二步-部署服务端与本机客户端教程.md**](./docs/02-第二步-部署服务端与本机客户端教程.md)
+
+**1. 远程 Linux 服务器端执行（自动识别走 2A 达标预览直装，或走 2B 填静态家宽双列对比预览后安装）：**
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Dgkncn/ccdt-roxy-claude-guide/main/scripts/linux/02-deploy-server.sh
+sudo bash 02-deploy-server.sh
+```
+
+**2. 本机电脑端安装配对 `ccdt`（Windows / macOS 二选一）：**
+
+- **Windows 端（PowerShell）**：
+  ```powershell
+  Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Dgkncn/ccdt-roxy-claude-guide/main/scripts/windows/02-install-client.ps1" -OutFile "02-install-client.ps1"
+  powershell -ExecutionPolicy Bypass -File .\02-install-client.ps1
+  ```
+- **macOS 端（Terminal）**：
+  ```bash
+  curl -fsSLO https://raw.githubusercontent.com/Dgkncn/ccdt-roxy-claude-guide/main/scripts/macos/02-install-client.sh
+  bash 02-install-client.sh
+  ```
+
+---
+
+### 第三步：本机 Roxy 指纹窗口自动对齐 + 四站自检 + 登录授权
+📘 **详细图文教程**：[**docs/03-第三步-Roxy指纹窗口自检与Claude授权教程.md**](./docs/03-第三步-Roxy指纹窗口自检与Claude授权教程.md)
+
+将本仓库克隆或下载解压到你的本机（Windows 或 macOS），打开 RoxyBrowser 并启用左侧【API】开关后运行：
+
+- **Windows 端**：直接双击运行 `scripts\windows\启动第三步-Roxy指纹窗口配置.bat`（或在 PowerShell 运行 `scripts\windows\03-roxy-claude-auth.ps1`）。
+- **macOS 端**：
+  ```bash
+  git clone https://github.com/Dgkncn/ccdt-roxy-claude-guide.git
+  cd ccdt-roxy-claude-guide
+  bash scripts/macos/03-roxy-claude-auth.sh
+  ```
+
+---
+
+## 五、仓库目录结构
+
+```text
+ccdt-roxy-claude-guide/
+├── README.md                                          # 仓库主页：前提说明、致谢出处、脑图与快速命令
+├── LICENSE                                            # MIT 开源许可协议
+├── .gitattributes                                     # 跨平台换行符保护 (.sh 锁定 LF, .ps1/.bat 锁定 CRLF)
+├── assets/
+│   ├── workflow-mindmap.svg                           # 开源教程图 1：三步双分支全链路脑图
+│   ├── terminal-preview-demo.svg                      # 开源教程图 2：2B 原始 vs 静态家宽终端对比预览图
+│   └── roxy-4tabs-guide.svg                           # 开源教程图 3：Roxy 四标签页自检与授权核对图
+├── docs/
+│   ├── 00-全流程脑图与架构总览.md                     # 架构与各分支路径详细说明
+│   ├── 01-第一步-检测远程服务器环境教程.md            # 第一步教程
+│   ├── 02-第二步-部署服务端与本机客户端教程.md        # 第二步教程（含 Linux / Windows / macOS）
+│   └── 03-第三步-Roxy指纹窗口自检与Claude授权教程.md  # 第三步教程（含 3.1 / 3.2、账号密码登录与授权）
+└── scripts/
+    ├── linux/
+    │   ├── 01-check-server.sh                         # 第一步：Linux 服务器全维度只读检测脚本
+    │   └── 02-deploy-server.sh                        # 第二步：2A/2B 表格预览交互部署脚本
+    ├── windows/
+    │   ├── 02-install-client.ps1                      # 第二步：Windows 本机 ccdt 安装配对脚本
+    │   ├── 03-roxy-claude-auth.ps1                    # 第三步：Windows Roxy 指纹窗口创建脚本
+    │   └── 启动第三步-Roxy指纹窗口配置.bat            # Windows 双击快捷启动入口
+    ├── macos/
+    │   ├── 02-install-client.sh                       # 第二步：macOS 本机 ccdt 安装配对脚本
+    │   └── 03-roxy-claude-auth.sh                     # 第三步：macOS Roxy 指纹窗口创建脚本
+    └── shared/
+        ├── roxy-api-runner.mjs                        # Win/Mac 跨平台 Roxy Local API 核心驱动
+        └── roxy-cjk-shield/                           # 自动挂载的 CJK 中文字体探测屏蔽扩展
+            ├── manifest.json
+            └── shield.js
+```
+
+---
+
+## 六、⚠️ 核心防封注意事项
+
+1. **网页授权与服务端运行必须保持同一出口 IP 与同时区**：切勿在中文桌面普通浏览器（暴露东八区时区、微软雅黑字库与本地 IP）直接点开 `ccdt` 的 OAuth 登录链接，务必粘贴到第三步生成的同出口 Roxy 指纹窗口内完成授权。
+2. **全链路代理覆盖**：`02-deploy-server.sh` 已自动将静态家宽代理同时写入 `service.env`、`provider.json` 与 `~/.claude/settings.json` 三处并附带 `NO_PROXY` 回环豁免，确保首次兑换 OAuth 令牌与日常对话 100% 走同一条干净家宽。
+3. **首次打开 Roxy 窗口下载内核提示**：若你本机挂着翻墙软件的全局/系统代理，首次在 Roxy 拉取国内阿里云节点的 Chrome 内核可能超时；临时关一下本机系统代理，点打开下载完内核即可（指纹窗口自身独立走绑定的家宽代理）。
+4. **控制 5 小时窗口使用节奏**：避免用自动化脚本连续 24 小时卡点顶满每个 5 小时窗口；日常长任务优先使用 `ccdt` 终端（交互式 CLI 计入 5 小时窗口的额度权重约为 SDK 的一半）。
+5. **严守服务器信任与凭据安全**：`cc-desk-tunnel` 连接期间可在已接入电脑上执行命令，请仅部署在自己独享可控的服务器上；切勿在群聊、截图或 Issue 中泄露你的 `服务凭据`、真实服务器 IP、代理账号密码或 Roxy API 密钥。
+
+---
+
+## 📬 联系方式与问题反馈 (Contact & Links)
+
+- 🐦 **有问题联系推特 / X**：[https://x.com/zixunclub](https://x.com/zixunclub)（`@zixunclub`）
+- 🛒 **AI 商店**：[https://51xueai.org](https://51xueai.org)
+- 🤝 **友情链接**：[LinuxDo 开源社区 (https://linux.do/)](https://linux.do/)
+- ⭐ 如果本项目对你有帮助，欢迎点个 **Star** 支持！
+
+<div align="center">
+
+### 📢 **有任何问题联系推特：[https://x.com/zixunclub](https://x.com/zixunclub)**
+
+[![Twitter Follow](https://img.shields.io/badge/X%20(Twitter)-%40zixunclub-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/zixunclub)
+[![AI Store](https://img.shields.io/badge/AI%20商店-51xueai.org-10B981?style=for-the-badge)](https://51xueai.org)
+
+</div>
