@@ -73,10 +73,13 @@
        ccdt
        ```
    - 首次提示是否信任目录时按回车选 **`Yes, I trust this folder`**；进入登录引导（或输入 `/login`）选第 1 项 **`Claude account with subscription`**。
-   - **复制**终端打印出的 `https://claude.ai/oauth/authorize?...` 完整链接（**注意：不要直接左键点开系统默认浏览器！**）。
+   - **复制**终端打印出的授权链接（或在终端直接按键盘字母 `c` 一键复制链接，**切勿直接左键点开系统默认浏览器！**）。
 3. **粘贴至 Roxy 指纹窗口点击 `Authorize`**：
    - 切回刚才已登录 Claude 的 **Roxy 指纹窗口**，新建标签页粘贴该授权链接回车，点击 **`Authorize`**。
-   - 复制网页给出的 **Authentication Code（授权码）**，粘回本机终端 `ccdt` 窗口按回车 —— 看到 `Login successful` 即全部完成！
+   - 复制网页给出的 **Authentication Code（格式为 `xxx#state`）**，粘回本机终端 `Paste code here if prompted >` 后面（正常粘贴会显示出字符）并按回车 —— 看到登录成功即全部完成！
+   > ⚠️ **Windows 旧版 PowerShell 粘贴没反应 / 不显示字符怎么办？**  
+   > 如果你用的是传统蓝底 `Windows PowerShell` 窗口（`conhost.exe`），进入 Claude 全屏界面后会开启终端鼠标追踪与 Raw 模式，导致 **`Ctrl + V` 和窗口内鼠标右键均无法粘贴**。  
+   > **解决办法**：鼠标右键点击窗口**最顶部的白色标题栏**（或按 `Alt + Space`）→ 选择 **`编辑(E)` → `粘贴(P)`**，看到授权码出现在 `>` 后面后再按 `Enter` 回车即可！（日常推荐用系统自带的 `Windows Terminal` 终端，支持 `Ctrl + Shift + V` 直接粘贴。）
 
 ---
 
