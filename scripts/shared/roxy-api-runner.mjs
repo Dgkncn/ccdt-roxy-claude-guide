@@ -14,7 +14,7 @@
 
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execFile } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -90,7 +90,98 @@ function curlViaProxy(proxyUrl, targetUrl, extraHeaders = []) {
   }
 }
 
-function probeProxyAndGeo(p) {
+// 异步 curl：多家检测服务并行请求，缩短等待
+function curlAsync(proxyUrl, targetUrl, extraHeaders = []) {
+  const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
+  const args = ['-fsSL', '-m', '10', '-A', 'Mozilla/5.0', '-x', proxyUrl];
+  for (const h of extraHeaders) args.push('-H', h);
+  args.push(targetUrl);
+  return new Promise((resolve) => {
+    execFile(curlBin, args, { encoding: 'utf8', windowsHide: true }, (err, stdout) => resolve(err ? '' : String(stdout).trim()));
+  });
+}
+
+// 出口 IP 探测服务（分属 Cloudflare / AWS / Akamai / ipify / GeoJS 等不同运营商，一家被封不影响判断）
+// 设计参考 Claude-Cage (MIT, github.com/Lee-xeo/Claude-Cage) 的多来源出口核对
+const EXIT_SERVICES = [
+  ['icanhazip', 'https://ipv4.icanhazip.com/'],
+  ['amazonaws', 'https://checkip.amazonaws.com/'],
+  ['akamai', 'https://whatismyip.akamai.com/'],
+  ['cf-trace', 'https://1.1.1.1/cdn-cgi/trace'],
+  ['ipify', 'https://api.ipify.org/'],
+  ['geojs', 'https://ipv4.geojs.io/v1/ip'],
+];
+// 地理位置：前三家为主，后三家仅在主服务不足 2 家时补充（ipwhois.app / ipapi.co 常对住宅 IP 限速）
+const GEO_PRIMARY = [
+  ['ipwho.is', (ip) => `https://ipwho.is/${ip}`],
+  ['ip.sb', (ip) => `https://api.ip.sb/geoip/${ip}`],
+  ['geojs', (ip) => `https://get.geojs.io/v1/ip/geo/${ip}.json`],
+];
+const GEO_BACKUP = [
+  ['ip-api', (ip) => `http://ip-api.com/json/${ip}?fields=countryCode,city,timezone`],
+  ['ipwhois.app', (ip) => `https://ipwhois.app/json/${ip}`],
+  ['ipapi.co', (ip) => `https://ipapi.co/${ip}/json/`],
+];
+const BLOCKED_COUNTRIES = new Set(['CN', 'HK', 'MO']);
+
+function parseIp(svc, body) {
+  const m = svc === 'cf-trace' ? body.match(/^ip=([0-9.]+)$/m) : body.match(/^\s*((?:\d{1,3}\.){3}\d{1,3})\s*$/);
+  return m ? m[1] : '';
+}
+
+function parseGeo(body) {
+  try {
+    const d = JSON.parse(body);
+    let tz = d.timezone;
+    if (tz && typeof tz === 'object') tz = tz.id;
+    const cc = String(d.country_code || d.countryCode || '').toUpperCase();
+    if (!/^[A-Z]{2}$/.test(cc)) return null;
+    return { cc, city: d.city || '', tz: typeof tz === 'string' ? tz : '' };
+  } catch {
+    return null;
+  }
+}
+
+function majority(values) {
+  const count = new Map();
+  for (const v of values) if (v) count.set(v, (count.get(v) || 0) + 1);
+  let best = '', n = 0;
+  for (const [v, c] of count) if (c > n) { best = v; n = c; }
+  return best;
+}
+
+// 多来源出口核对：至少 4 家出口服务有结果且全部等于 exitIp；地理位置至少 2 家国家一致且不在中国大陆 / 港澳
+async function multiSourceCheck(curlProxy, exitIp) {
+  const exits = await Promise.all(EXIT_SERVICES.map(async ([svc, url]) => ({ svc, ip: parseIp(svc, await curlAsync(curlProxy, url)) })));
+  const answered = exits.filter((e) => e.ip);
+  const mismatched = answered.filter((e) => e.ip !== exitIp);
+
+  const geoOf = async (list) => Promise.all(list.map(async ([svc, url]) => ({ svc, ...(parseGeo(await curlAsync(curlProxy, url(exitIp))) || {}) })));
+  let geos = await geoOf(GEO_PRIMARY);
+  if (geos.filter((g) => g.cc).length < 2) geos = geos.concat(await geoOf(GEO_BACKUP));
+  const valid = geos.filter((g) => g.cc);
+  const country = majority(valid.map((g) => g.cc));
+  const tz = majority(valid.filter((g) => g.cc === country).map((g) => g.tz));
+  const city = majority(valid.filter((g) => g.cc === country).map((g) => g.city));
+
+  const problems = [];
+  if (answered.length < 4) problems.push(`出口探测只有 ${answered.length}/6 家返回结果（至少需要 4 家）`);
+  if (mismatched.length) problems.push(`出口 IP 不一致：${mismatched.map((e) => `${e.svc}=${e.ip}`).join('、')}（应为 ${exitIp}）`);
+  if (valid.length < 2) problems.push(`地理位置只有 ${valid.length} 家返回结果（至少需要 2 家）`);
+  if (new Set(valid.map((g) => g.cc)).size > 1) problems.push(`各家地理位置国家不一致：${valid.map((g) => `${g.svc}=${g.cc}`).join('、')}`);
+  if (BLOCKED_COUNTRIES.has(country)) problems.push(`出口位于 ${country}（中国大陆 / 港澳出口禁止使用）`);
+  if (!tz) problems.push('无法确定出口时区');
+
+  return {
+    ok: problems.length === 0,
+    problems,
+    exitSummary: `${answered.length - mismatched.length}/6 一致` + (answered.length < 6 ? `（${6 - answered.length} 家无响应）` : ''),
+    geoSummary: valid.map((g) => `${g.svc}=${g.cc}/${g.city || '-'}`).join(' ') || '无',
+    country, city, tz,
+  };
+}
+
+async function probeProxyAndGeo(p) {
   const candidates = p.protoHint === 'SOCKS5'
     ? [['SOCKS5', proxyUrl('socks5h', p)], ['HTTP', proxyUrl('http', p)]]
     : [['HTTP', proxyUrl('http', p)], ['SOCKS5', proxyUrl('socks5h', p)]];
@@ -98,36 +189,21 @@ function probeProxyAndGeo(p) {
   for (const [category, curlProxy] of candidates) {
     const trace = curlViaProxy(curlProxy, 'https://claude.ai/cdn-cgi/trace');
     const ipMatch = trace.match(/^ip=(.+)$/m);
-    if (ipMatch) {
-      const exitIp = ipMatch[1].trim();
-      const locMatch = trace.match(/^loc=(.+)$/m);
-      const loc = locMatch ? locMatch[1].trim() : 'US';
-      let country = loc, city = '', ianaTz = '', trustScore = '未知', isRes = '未知';
+    if (!ipMatch) continue;
+    const exitIp = ipMatch[1].trim();
+    const check = await multiSourceCheck(curlProxy, exitIp);
 
-      const riskRaw = curlViaProxy(curlProxy, `https://ip.net.coffee/api/iprisk/${exitIp}`, ['Referer: https://ip.net.coffee/claude/']);
-      if (riskRaw) {
-        try {
-          const r = JSON.parse(riskRaw);
-          country = r.country || country;
-          city = r.city || '';
-          ianaTz = r.timezone || '';
-          if (r.trust_score !== undefined && r.trust_score !== null) trustScore = `${r.trust_score} / 100`;
-          if (r.isResidential !== undefined) isRes = r.isResidential ? '住宅家宽 ISP' : '机房/非住宅';
-        } catch {}
-      }
-      if (!ianaTz) {
-        const apiRaw = curlViaProxy(curlProxy, `http://ip-api.com/json/${exitIp}?fields=country,city,timezone`);
-        if (apiRaw) {
-          try {
-            const a = JSON.parse(apiRaw);
-            country = a.country || country;
-            city = a.city || city;
-            ianaTz = a.timezone || '';
-          } catch {}
-        }
-      }
-      return { ok: true, category, exitIp, country, city, ianaTz, trustScore, isRes };
+    // 社区信誉分只作参考，不参与放行判断
+    let trustScore = '未知', isRes = '未知';
+    const riskRaw = await curlAsync(curlProxy, `https://ip.net.coffee/api/iprisk/${exitIp}`, ['Referer: https://ip.net.coffee/claude/']);
+    if (riskRaw) {
+      try {
+        const r = JSON.parse(riskRaw);
+        if (r.trust_score !== undefined && r.trust_score !== null) trustScore = `${r.trust_score} / 100`;
+        if (r.isResidential !== undefined) isRes = r.isResidential ? '住宅家宽 ISP' : '机房/非住宅';
+      } catch {}
     }
+    return { ok: true, category, exitIp, country: check.country, city: check.city, ianaTz: check.tz, trustScore, isRes, check };
   }
   return { ok: false };
 }
@@ -143,6 +219,36 @@ async function roxyRequest(baseUrl, token, method, apiPath, data = {}) {
     body: method === 'POST' ? JSON.stringify(data) : undefined,
   });
   return res.json();
+}
+
+async function readBackProfile(baseUrl, token, workspaceId, dirId, want) {
+  const out = { checked: [], mismatch: [], unreadable: [], note: '' };
+  let res;
+  try {
+    res = await roxyRequest(baseUrl, token, 'GET', '/browser/detail', { workspaceId, dirId });
+  } catch (e) {
+    out.note = `接口调用失败: ${e.message}`;
+    return out;
+  }
+  if (!res || res.code !== 0 || !res.data) {
+    out.note = `接口返回 ${res ? res.code : '空'}`;
+    return out;
+  }
+  const d = Array.isArray(res.data.rows) ? res.data.rows[0] || {} : res.data;
+  const pi = d.proxyInfo || {};
+  const fi = d.fingerInfo || {};
+  const cmp = (label, got, exp) => {
+    if (exp === undefined || exp === '') return;
+    if (got === undefined || got === null || got === '') { out.unreadable.push(label); return; }
+    if (String(got) === String(exp)) out.checked.push(`${label}=${got}`);
+    else out.mismatch.push(`${label}: Roxy 中为 ${got}，应为 ${exp}`);
+  };
+  cmp('代理地址', pi.host, want.host);
+  cmp('代理端口', pi.port, want.port);
+  cmp('时区', fi.timeZone, want.timeZone);
+  cmp('语言', fi.language, want.language);
+  if (!out.checked.length && !out.mismatch.length) out.note = '接口未返回代理 / 时区 / 语言字段';
+  return out;
 }
 
 async function main() {
@@ -220,7 +326,7 @@ async function main() {
     console.log(`  • 代理密码 (Pass) : ${maskPass}`);
     console.log('  正在通过该代理自动探测出口地域、时区与纯净度评分...');
 
-    geo = probeProxyAndGeo(parsed);
+    geo = await probeProxyAndGeo(parsed);
     if (!geo.ok) {
       console.log('  [✘] 代理连通探测失败！无法经该代理访问 claude.ai，请核对地址、端口、账号密码或防火墙。');
       const retry = (await rl.question('  按 [Enter / r] 重新输入，或输入 n 退出: ')).trim();
@@ -242,13 +348,22 @@ async function main() {
     console.log(`| 对应业务场景         | ${isMode1 ? '3.1 挂远程服务器 IP 代理' : '3.2 挂同款静态家宽 IP 代理'}`);
     console.log(`| 模拟系统内核         | ${winOsLabel} + 最新 Chrome 内核`);
     console.log(`| 代理协议与出口 IP    | ${geo.category} -> ${geo.exitIp} (${geo.country} / ${geo.city})`);
-    console.log(`| 信任评分与属性       | ip.net.coffee: ${geo.trustScore} | ${geo.isRes}`);
+    console.log(`| 出口多来源核对       | ${geo.check.ok ? '✔' : '✘'} 6 家出口服务 ${geo.check.exitSummary}`);
+    console.log(`| 地理位置多来源核对   | ${geo.check.geoSummary}`);
+    console.log(`| 信任评分与属性(参考) | ip.net.coffee: ${geo.trustScore} | ${geo.isRes}`);
     console.log(`| 同步锁定时区         | ${tzDisplay}`);
     console.log('| 锁定语言与文字       | en-US (美式英语界面与请求头)                       |');
     console.log('| 高危特征消除加固     | 挂载 CJK 中文字体屏蔽扩展 + WebRTC 替换 + 随机 MAC |');
     console.log('| 启动自动打开 4 窗口  | ip.net.coffee | ping0.cc | fuck-claude | claude.ai |');
     console.log('+----------------------+----------------------------------------------------+');
 
+    if (!geo.check.ok) {
+      console.log('\n  [✘] 多来源出口核对未通过，不创建指纹窗口（避免用错误的时区 / 地区登录 Claude）：');
+      for (const pr of geo.check.problems) console.log(`      • ${pr}`);
+      const again = (await rl.question('  按 [Enter / r] 重新输入或重试，输入 n 退出: ')).trim();
+      if (/^n$/i.test(again)) { rl.close(); process.exit(1); }
+      continue;
+    }
     const confirm = (await rl.question('👉 [下一步交互确认] 按 [Enter / y] 立即创建并打开该指纹窗口 (输入 r 重填 | 输入 n 退出): ')).trim();
     if (/^r$/i.test(confirm)) continue;
     if (/^n$/i.test(confirm)) { console.log('已取消退出。'); rl.close(); process.exit(0); }
@@ -347,6 +462,20 @@ async function main() {
     dirId = cr.data?.dirId || cr.data?.id || cr.data;
     console.log(`✅ 已创建指纹窗口 [${parsed.profileName}] (dirId = ${dirId})`);
   }
+
+  // 回读窗口配置，确认 Roxy 实际保存的代理 / 时区 / 语言与预期一致（对应服务器自检的“浏览器时区与语言”一项）
+  const rb = await readBackProfile(baseUrl, token, workspaceId, dirId, {
+    host: parsed.host, port: String(parsed.port), timeZone: parsed.roxyTz, language: 'en-US',
+  });
+  if (rb.mismatch.length) {
+    console.error('❌ 回读窗口配置与预期不一致，未自动打开窗口：');
+    for (const m of rb.mismatch) console.error(`   • ${m}`);
+    console.error('   请在 Roxy 中检查该窗口的代理、时区与语言设置后再打开。');
+    process.exit(1);
+  }
+  console.log(rb.checked.length
+    ? `✅ 回读窗口配置一致：${rb.checked.join('，')}${rb.unreadable.length ? `\n   ⚠️ Roxy 接口不返回${rb.unreadable.join('、')}，请在打开后的 fuck-claude.com 标签页核对浏览器时区为 ${geo.ianaTz || '出口时区'}、语言为 en-US` : ''}`
+    : `⚠️ 无法回读窗口配置（${rb.note}），请在 Roxy 中目视核对代理、时区与语言`);
 
   console.log('🚀 正在启动指纹浏览器并自动打开 4 个自检与登录标签页...');
   const openRes = await roxyRequest(baseUrl, token, 'POST', '/browser/open', {
