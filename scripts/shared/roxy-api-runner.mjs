@@ -213,7 +213,11 @@ async function probeProxyAndGeo(p) {
     }
     return { ok: true, category, exitIp, country: check.country, city: check.city, ianaTz: check.tz, trustScore, isRes, check };
   }
-  return { ok: false };
+  // claude.ai 不通时，再用 IP 目标试一次：IP 能通而域名不通，多半是本机代理软件的 TUN 在按域名嗅探并改写连接
+  for (const [, curlProxy] of candidates) {
+    if (/^ip=/m.test(curlViaProxy(curlProxy, 'https://1.1.1.1/cdn-cgi/trace'))) return { ok: false, reason: 'domain-rewritten' };
+  }
+  return { ok: false, reason: 'unreachable' };
 }
 
 async function roxyRequest(baseUrl, token, method, apiPath, data = {}) {
@@ -336,7 +340,14 @@ async function main() {
 
     geo = await probeProxyAndGeo(parsed);
     if (!geo.ok) {
-      console.log('  [✘] 代理连通探测失败！无法经该代理访问 claude.ai，请核对地址、端口、账号密码或防火墙。');
+      if (geo.reason === 'domain-rewritten') {
+        console.log('  [✘] 经该代理用 IP 能访问，但访问 claude.ai 被重置。');
+        console.log('      这通常是本机代理软件 (Karing / Clash Verge / v2rayN 等) 开着 TUN 并按域名嗅探，把发往静态代理的连接改写了。');
+        console.log(`      处理：在代理软件里把静态代理 IP (${parsed.host}) 设为直连 / 加入 TUN 排除，或关闭“嗅探覆盖目标”后重试。`);
+        console.log('      不处理的话，Roxy 窗口里登录 claude.ai 也可能不经过静态 IP。');
+      } else {
+        console.log('  [✘] 代理连通探测失败！无法经该代理访问 claude.ai，请核对地址、端口、账号密码或防火墙。');
+      }
       const retry = (await rl.question('  按 [Enter / r] 重新输入，或输入 n 退出: ')).trim();
       if (/^n$/i.test(retry)) { rl.close(); process.exit(0); }
       continue;
