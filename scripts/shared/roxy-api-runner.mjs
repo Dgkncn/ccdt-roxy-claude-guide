@@ -91,9 +91,9 @@ function curlViaProxy(proxyUrl, targetUrl, extraHeaders = []) {
 }
 
 // 异步 curl：多家检测服务并行请求，缩短等待
-function curlAsync(proxyUrl, targetUrl, extraHeaders = []) {
+function curlAsync(proxyUrl, targetUrl, extraHeaders = [], timeoutSec = 10) {
   const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
-  const args = ['-fsSL', '-m', '10', '-A', 'Mozilla/5.0', '-x', proxyUrl];
+  const args = ['-fsSL', '-m', String(timeoutSec), '-A', 'Mozilla/5.0', '-x', proxyUrl];
   for (const h of extraHeaders) args.push('-H', h);
   args.push(targetUrl);
   return new Promise((resolve) => {
@@ -152,11 +152,19 @@ function majority(values) {
 
 // 多来源出口核对：至少 4 家出口服务有结果且全部等于 exitIp；地理位置至少 2 家国家一致且不在中国大陆 / 港澳
 async function multiSourceCheck(curlProxy, exitIp) {
-  const exits = await Promise.all(EXIT_SERVICES.map(async ([svc, url]) => ({ svc, ip: parseIp(svc, await curlAsync(curlProxy, url)) })));
+  // 第一轮并行；跨境链路较慢时并发请求容易超时，失败的服务再逐个重试一次（判断规则不放宽）
+  const exits = await Promise.all(EXIT_SERVICES.map(async ([svc, url]) => ({ svc, url, ip: parseIp(svc, await curlAsync(curlProxy, url)) })));
+  for (const e of exits) if (!e.ip) e.ip = parseIp(e.svc, await curlAsync(curlProxy, e.url, [], 15));
   const answered = exits.filter((e) => e.ip);
   const mismatched = answered.filter((e) => e.ip !== exitIp);
 
-  const geoOf = async (list) => Promise.all(list.map(async ([svc, url]) => ({ svc, ...(parseGeo(await curlAsync(curlProxy, url(exitIp))) || {}) })));
+  const geoOf = async (list) => {
+    const res = await Promise.all(list.map(async ([svc, url]) => ({ svc, url, ...(parseGeo(await curlAsync(curlProxy, url(exitIp))) || {}) })));
+    for (let i = 0; i < res.length; i++) {
+      if (!res[i].cc) res[i] = { svc: res[i].svc, url: res[i].url, ...(parseGeo(await curlAsync(curlProxy, res[i].url(exitIp), [], 15)) || {}) };
+    }
+    return res;
+  };
   let geos = await geoOf(GEO_PRIMARY);
   if (geos.filter((g) => g.cc).length < 2) geos = geos.concat(await geoOf(GEO_BACKUP));
   const valid = geos.filter((g) => g.cc);
