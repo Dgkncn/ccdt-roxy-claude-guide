@@ -45,23 +45,37 @@ const ROXY_TZ_MAP = {
 };
 
 function parseProxyInput(raw) {
+  // 支持 "IP:端口:账号:密码"（密码可含冒号）或 "scheme://user:pass@host:port"（URL 内需已编码）
   const s = raw.trim();
-  const urlMatch = s.match(/^(https?|socks5h?):\/\/([^:@]+):([^@]+)@([^:/]+):(\d+)$/i);
+  let r = null;
+  const urlMatch = s.match(/^(https?|socks5h?):\/\/(.+)@([^@/:]+):(\d+)\/?$/i);
   if (urlMatch) {
-    return {
-      protoHint: urlMatch[1].toUpperCase().startsWith('SOCKS') ? 'SOCKS5' : 'HTTP',
-      user: urlMatch[2],
-      pass: urlMatch[3],
-      host: urlMatch[4],
-      port: urlMatch[5],
-    };
-  }
-  const parts = s.split(':');
-  if (parts.length >= 4) {
+    const ui = urlMatch[2];
+    const i = ui.indexOf(':');
+    if (i < 0) return null;
+    try {
+      r = {
+        protoHint: urlMatch[1].toUpperCase().startsWith('SOCKS') ? 'SOCKS5' : 'HTTP',
+        user: decodeURIComponent(ui.slice(0, i)),
+        pass: decodeURIComponent(ui.slice(i + 1)),
+        host: urlMatch[3],
+        port: urlMatch[4],
+      };
+    } catch { return null; }
+  } else {
+    const parts = s.split(':');
+    if (parts.length < 4) return null;
     const [host, port, user, ...rest] = parts;
-    return { protoHint: '', host, port, user, pass: rest.join(':') };
+    r = { protoHint: '', host, port, user, pass: rest.join(':') };
   }
-  return null;
+  const portNum = Number(r.port);
+  if (!r.host || !r.user || !r.pass || !Number.isInteger(portNum) || portNum < 1 || portNum > 65535) return null;
+  return r;
+}
+
+// 拼接给 curl 用的代理 URL：账号密码必须编码，否则含 @ : / # 时会被解析错
+function proxyUrl(scheme, p) {
+  return `${scheme}://${encodeURIComponent(p.user)}:${encodeURIComponent(p.pass)}@${p.host}:${p.port}`;
 }
 
 function curlViaProxy(proxyUrl, targetUrl, extraHeaders = []) {
@@ -78,8 +92,8 @@ function curlViaProxy(proxyUrl, targetUrl, extraHeaders = []) {
 
 function probeProxyAndGeo(p) {
   const candidates = p.protoHint === 'SOCKS5'
-    ? [['SOCKS5', `socks5h://${p.user}:${p.pass}@${p.host}:${p.port}`], ['HTTP', `http://${p.user}:${p.pass}@${p.host}:${p.port}`]]
-    : [['HTTP', `http://${p.user}:${p.pass}@${p.host}:${p.port}`], ['SOCKS5', `socks5h://${p.user}:${p.pass}@${p.host}:${p.port}`]];
+    ? [['SOCKS5', proxyUrl('socks5h', p)], ['HTTP', proxyUrl('http', p)]]
+    : [['HTTP', proxyUrl('http', p)], ['SOCKS5', proxyUrl('socks5h', p)]];
 
   for (const [category, curlProxy] of candidates) {
     const trace = curlViaProxy(curlProxy, 'https://claude.ai/cdn-cgi/trace');

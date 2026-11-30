@@ -178,7 +178,7 @@ sudo bash 02-deploy-server.sh
   <img src="./assets/killswitch-guard-flow.svg" alt="第四步双保险零泄漏熔断守护架构图" width="100%" />
 </p>
 
-防止静态家宽代理突发断线或上游换脏 IP 时暴露服务器真实机房 IP（**内核 `DOCKER-USER` 0ms 防直连硬锁 + 断线立即切断全部 Claude 连接 + 模式 2 原 IP 自动自愈 + 可选交互配置 Telegram 机器人报警**）：
+防止静态家宽代理突发断线或上游换脏 IP 时暴露服务器真实机房 IP（**内核 `DOCKER-USER` 独立链防直连硬锁（先挂新锁再删旧锁、开机先于 Docker 加锁、网桥变化自动迁移）+ 断线立即切断全部 Claude 连接 + 模式 2 原 IP 自动自愈 + 可选交互配置 Telegram 机器人报警**）：
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/Dgkncn/ccdt-roxy-claude-guide/main/scripts/linux/04-setup-proxy-guard.sh

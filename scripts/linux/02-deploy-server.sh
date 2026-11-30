@@ -25,6 +25,39 @@ warn() { printf "  ${C_YELLOW}[!]${C_RESET} %s\n" "$1"; }
 fail() { printf "  ${C_RED}[✘]${C_RESET} %s\n" "$1"; }
 info() { printf "  ${C_CYAN}[i]${C_RESET} %s\n" "$1"; }
 
+# ---- 代理串解析与 URL 编码 (支持密码含 @ : / # 等特殊字符) ----
+urlenc() {
+  local LC_ALL=C s="$1" o="" c i
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    case "$c" in
+      [A-Za-z0-9._~-]) o+="$c" ;;
+      *) printf -v c '%%%02X' "'$c"; o+="$c" ;;
+    esac
+  done
+  printf '%s' "$o"
+}
+urldec() { local s="${1//+/ }"; printf '%b' "${s//%/\\x}"; }
+# 解析 "IP:端口:账号:密码"（密码可含冒号）或 "scheme://user:pass@host:port"；结果为原文 P_HOST/P_PORT/P_USER/P_PASS
+parse_proxy_input() {
+  local raw="$1" ui
+  P_HOST=""; P_PORT=""; P_USER=""; P_PASS=""
+  if [[ "$raw" =~ ^(https?|socks5h?)://(.+)@([^@/:]+):([0-9]+)/?$ ]]; then
+    ui="${BASH_REMATCH[2]}"; P_HOST="${BASH_REMATCH[3]}"; P_PORT="${BASH_REMATCH[4]}"
+    [[ "$ui" == *:* ]] || return 1
+    P_USER="$(urldec "${ui%%:*}")"; P_PASS="$(urldec "${ui#*:}")"
+  else
+    local colons="${raw//[^:]/}"
+    [ "${#colons}" -ge 3 ] || return 1
+    P_HOST="${raw%%:*}"; raw="${raw#*:}"
+    P_PORT="${raw%%:*}"; raw="${raw#*:}"
+    P_USER="${raw%%:*}"; P_PASS="${raw#*:}"
+  fi
+  [ -n "$P_HOST" ] && [ -n "$P_USER" ] && [ -n "$P_PASS" ] && [[ "$P_PORT" =~ ^[0-9]{1,5}$ ]] && [ "$P_PORT" -ge 1 ] && [ "$P_PORT" -le 65535 ]
+}
+# proxy_url http|socks5h  -> 编码后的完整代理 URL
+proxy_url() { printf '%s://%s:%s@%s:%s' "$1" "$(urlenc "$P_USER")" "$(urlenc "$P_PASS")" "$P_HOST" "$P_PORT"; }
+
 if [ "$(id -u)" -ne 0 ]; then
   fail "请使用 root 权限运行本脚本: sudo bash $0"
   exit 1
@@ -259,47 +292,98 @@ EOF
     cat > /opt/ccdt-roxy-proxy/proxy.mjs <<'MJS'
 import http from 'node:http';
 import net from 'node:net';
+import dns from 'node:dns/promises';
+import crypto from 'node:crypto';
+// 3.1 场景：供本机 Roxy 指纹浏览器使用的带密 HTTP 代理（出口 = 本服务器 IP）
+//  • 只放行 80 / 443 端口
+//  • 先解析目标，拒绝私网 / 回环 / 链路本地 / 元数据地址，防止经代理访问宿主机内部服务 (x-ui、frps 面板等)
+//  • 可选 P_ALLOW_SRC="1.2.3.4,5.6.7.8" 只允许指定来源 IP 使用
 const USER = process.env.P_USER;
 const PASS = process.env.P_PASS;
 const PORT = Number(process.env.P_PORT || 38080);
-const EXPECTED = 'Basic ' + Buffer.from(`${USER}:${PASS}`).toString('base64');
-const okAuth = (req) => req.headers['proxy-authorization'] === EXPECTED;
-const server = http.createServer((req, res) => {
+const ALLOW_SRC = (process.env.P_ALLOW_SRC || '').split(',').map((s) => s.trim()).filter(Boolean);
+const EXPECTED = Buffer.from('Basic ' + Buffer.from(`${USER}:${PASS}`).toString('base64'));
+const okAuth = (req) => {
+  const got = Buffer.from(String(req.headers['proxy-authorization'] || ''));
+  return got.length === EXPECTED.length && crypto.timingSafeEqual(got, EXPECTED);
+};
+const okSrc = (sock) => {
+  if (!ALLOW_SRC.length) return true;
+  const ip = String(sock.remoteAddress || '').replace(/^::ffff:/, '');
+  return ALLOW_SRC.includes(ip);
+};
+const ALLOWED_PORTS = new Set([80, 443]);
+function isBlockedIp(ip) {
+  ip = ip.replace(/^::ffff:/, '');
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  }
+  const l = ip.toLowerCase();
+  return l === '::' || l === '::1' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe8') || l.startsWith('fe9') ||
+    l.startsWith('fea') || l.startsWith('feb') || l.startsWith('ff');
+}
+async function resolveSafe(host, port) {
+  if (!ALLOWED_PORTS.has(port)) throw new Error('port not allowed');
+  const h = host.replace(/^\[|\]$/g, '');
+  const addrs = net.isIP(h) ? [{ address: h }] : await dns.lookup(h, { all: true });
+  if (!addrs.length || addrs.some((x) => isBlockedIp(x.address))) throw new Error('destination not allowed');
+  return addrs[0].address;
+}
+const server = http.createServer(async (req, res) => {
+  if (!okSrc(req.socket)) return req.socket.destroy();
   if (!okAuth(req)) {
     res.writeHead(407, { 'Proxy-Authenticate': 'Basic realm="roxy"' });
     return res.end('Proxy Auth Required');
   }
-  const u = new URL(req.url);
-  const headers = { ...req.headers };
+  let u, addr;
+  try {
+    u = new URL(req.url);
+    if (u.protocol !== 'http:') throw new Error('scheme not allowed');
+    addr = await resolveSafe(u.hostname, Number(u.port || 80));
+  } catch {
+    res.writeHead(403); return res.end('Forbidden');
+  }
+  const headers = { ...req.headers, host: u.host };
   delete headers['proxy-authorization'];
-  const up = http.request({ hostname: u.hostname, port: u.port || 80, path: u.pathname + u.search, method: req.method, headers }, (r) => {
+  const up = http.request({ host: addr, port: u.port || 80, path: u.pathname + u.search, method: req.method, headers }, (r) => {
     res.writeHead(r.statusCode || 502, r.headers);
     r.pipe(res);
   });
   up.on('error', () => res.end());
   req.pipe(up);
 });
-server.on('connect', (req, clientSocket, head) => {
+server.on('connect', async (req, clientSocket, head) => {
+  clientSocket.on('error', () => {});
+  if (!okSrc(clientSocket)) return clientSocket.destroy();
   if (!okAuth(req)) {
     clientSocket.write('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="roxy"\r\n\r\n');
     return clientSocket.destroy();
   }
-  const [host, port] = req.url.split(':');
-  const up = net.connect(Number(port) || 443, host, () => {
+  const idx = req.url.lastIndexOf(':');
+  const host = req.url.slice(0, idx);
+  const port = Number(req.url.slice(idx + 1));
+  let addr;
+  try { addr = await resolveSafe(host, port); } catch {
+    clientSocket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+    return clientSocket.destroy();
+  }
+  const up = net.connect(port, addr, () => {
     clientSocket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
     if (head && head.length) up.write(head);
     up.pipe(clientSocket);
     clientSocket.pipe(up);
   });
   up.on('error', () => clientSocket.destroy());
-  clientSocket.on('error', () => up.destroy());
+  clientSocket.on('close', () => up.destroy());
 });
 server.listen(PORT, '0.0.0.0', () => console.log(`Auth proxy listening on ${PORT}`));
 MJS
     docker rm -f ccdt-roxy-auth-proxy >/dev/null 2>&1 || true
     docker run -d --name ccdt-roxy-auth-proxy --restart unless-stopped \
       -p "${server_proxy_port}:${server_proxy_port}" \
-      -e P_USER="$p_user" -e P_PASS="$p_pass" -e P_PORT="$server_proxy_port" \
+      -e P_USER="$p_user" -e P_PASS="$p_pass" -e P_PORT="$server_proxy_port" -e P_ALLOW_SRC="${ROXY_PROXY_ALLOW_SRC:-}" \
       -v /opt/ccdt-roxy-proxy/proxy.mjs:/proxy.mjs:ro \
       --entrypoint node "$cc_img" /proxy.mjs >/dev/null
     roxy_server_proxy_str="${pub_ip}:${server_proxy_port}:${p_user}:${p_pass}"
@@ -501,18 +585,8 @@ while true; do
     continue
   fi
 
-  P_HOST=""; P_PORT=""; P_USER=""; P_PASS=""
-  if [[ "$RAW_PROXY" =~ ^(https?|socks5h?)://([^:@]+):([^@]+)@([^:/]+):([0-9]+)$ ]]; then
-    P_USER="${BASH_REMATCH[2]}"
-    P_PASS="${BASH_REMATCH[3]}"
-    P_HOST="${BASH_REMATCH[4]}"
-    P_PORT="${BASH_REMATCH[5]}"
-  else
-    IFS=':' read -r P_HOST P_PORT P_USER P_PASS <<< "$RAW_PROXY"
-  fi
-
-  if [ -z "$P_HOST" ] || [ -z "$P_PORT" ] || [ -z "${P_USER:-}" ] || [ -z "${P_PASS:-}" ]; then
-    fail "格式解析失败！请严格按 IP:端口:账号:密码 四段冒号分隔填写。"
+  if ! parse_proxy_input "$RAW_PROXY"; then
+    fail "格式解析失败！请按 IP:端口:账号:密码 填写（密码可含冒号），或填完整代理 URL。"
     continue
   fi
 
@@ -540,13 +614,13 @@ while true; do
   info "正在探测静态代理支持的协议类型 (HTTP / SOCKS5)..."
   WORK_PROTO=""
   TEST_CURL_PROXY=""
-  if curl -fsSL -m 10 -x "http://${P_USER}:${P_PASS}@${P_HOST}:${P_PORT}" "https://claude.ai/cdn-cgi/trace" 2>/dev/null | grep -q "^ip="; then
+  if curl -fsSL -m 10 -x "$(proxy_url http)" "https://claude.ai/cdn-cgi/trace" 2>/dev/null | grep -q "^ip="; then
     WORK_PROTO="HTTP"
-    TEST_CURL_PROXY="http://${P_USER}:${P_PASS}@${P_HOST}:${P_PORT}"
+    TEST_CURL_PROXY="$(proxy_url http)"
     ok "探测成功：该静态代理原生支持 HTTP 协议！"
-  elif curl -fsSL -m 10 -x "socks5h://${P_USER}:${P_PASS}@${P_HOST}:${P_PORT}" "https://claude.ai/cdn-cgi/trace" 2>/dev/null | grep -q "^ip="; then
+  elif curl -fsSL -m 10 -x "$(proxy_url socks5h)" "https://claude.ai/cdn-cgi/trace" 2>/dev/null | grep -q "^ip="; then
     WORK_PROTO="SOCKS5"
-    TEST_CURL_PROXY="socks5h://${P_USER}:${P_PASS}@${P_HOST}:${P_PORT}"
+    TEST_CURL_PROXY="$(proxy_url socks5h)"
     ok "探测成功：该静态代理支持 SOCKS5 协议 (部署时将自动配置本机 HTTP 转换桥)！"
   else
     fail "代理连接失败！无法通过 ${P_HOST}:${P_PORT} 访问 claude.ai，请核对 IP、端口、账号密码或代理有效期。"
@@ -616,7 +690,7 @@ while true; do
   ensure_docker
   FINAL_HTTP_PROXY=""
   if [ "$WORK_PROTO" = "HTTP" ]; then
-    FINAL_HTTP_PROXY="http://${P_USER}:${P_PASS}@${P_HOST}:${P_PORT}"
+    FINAL_HTTP_PROXY="$(proxy_url http)"
   else
     start_socks5_to_http_bridge "$P_HOST" "$P_PORT" "$P_USER" "$P_PASS"
     FINAL_HTTP_PROXY="http://172.17.0.1:18080"
