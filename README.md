@@ -62,6 +62,7 @@
 
 - **远程隧道与多端会话核心引擎**：[**`sun168567/cc-desk-tunnel`**](https://github.com/sun168567/cc-desk-tunnel)（作者 [@sun168567](https://github.com/sun168567)，Apache License 2.0）—— 提供了不修改官方 Claude Code 本体、经加密反向隧道操作多台内网电脑的完整服务端与 `ccdt` 客户端实现。
 - **指纹浏览器本地自动化接口规范**：[**`roxybrowserlabs/local-API`**](https://github.com/roxybrowserlabs/local-API) 与 [**`roxybrowserlabs/roxybrowser-mcp-server`**](https://github.com/roxybrowserlabs/roxybrowser-mcp-server) —— 提供了 RoxyBrowser OpenAPI 3.0 的工作空间、代理与浏览器指纹参数标准。
+- **隔离与自检防护设计**：[**`Lee-xeo/Claude-Cage`**](https://github.com/Lee-xeo/Claude-Cage)（MIT License）—— 第四步 v3 借鉴了它的防护思路：凭据不进入运行环境、DNS 经代理走 DoH、默认禁止访问宿主机与局域网、11 项必过自检与“默认断网、自检通过才放行”，以及多家出口 / 地理位置服务交叉核对。本仓库按“远程服务器 + Docker”的架构用 bash / python3 标准库重新实现，未复制其代码。
 - **环境检测站点与社区防封经验**：感谢 `ip.net.coffee`、`ping0.cc`、`fuck-claude.com` 提供的免费检测工具，以及 [**LinuxDo 开源社区**](https://linux.do/) 众多开发者关于真实家宽环境对齐、原生 CLI 调用与 5 小时窗口保护的实践分享。
 
 ---
@@ -178,11 +179,18 @@ sudo bash 02-deploy-server.sh
   <img src="./assets/killswitch-guard-flow.svg" alt="第四步双保险零泄漏熔断守护架构图" width="100%" />
 </p>
 
-防止静态家宽代理突发断线或上游换脏 IP 时暴露服务器真实机房 IP（**内核 `DOCKER-USER` 独立链防直连硬锁（先挂新锁再删旧锁、开机先于 Docker 加锁、网桥变化自动迁移）+ 断线立即切断全部 Claude 连接 + 模式 2 原 IP 自动自愈 + 可选交互配置 Telegram 机器人报警**）：
+防止静态家宽代理突发断线或上游换脏 IP 时暴露服务器真实机房 IP（**内核 `DOCKER-USER` 独立链防直连硬锁（先挂新锁再删旧锁、开机先于 Docker 加锁、网桥变化自动迁移）+ 断线立即切断全部 Claude 连接 + 模式 2 原 IP 自动自愈 + 可选交互配置 Telegram 机器人报警**）。
+
+**v3 新增**（借鉴 [Claude-Cage](https://github.com/Lee-xeo/Claude-Cage) 的防护设计）：
+- **`ccdt-egress` 无凭据出口**：宿主机上的转发服务持有代理账号密码，容器只拿到 `http://<网关>:3128`，读不到凭据，也无法绕过它直连上游。
+- **DNS 经静态出口走 DoH**：容器的 DNS 不再由宿主机用机房 IP 发出；AAAA 返回空，`.local` / `.internal` 返回 NXDOMAIN。
+- **宿主机隔离**：容器只能访问出口转发与 SSH，访问不到 x-ui、frps、nps 等宿主机服务；被拦截的连接写入内核日志（`ccdt-guard blocked`）。
+- **11 项自检 + 检测报告**：出站约束、代理、DNS、出口一致性（6 家出口 + 3 家地理位置交叉核对）、时区语言、宿主隔离、断网保护、UDP、IPv6 等；报告绑定当前配置、24 小时有效。`--gate enforce` 时自检不通过外网保持关闭。
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/Dgkncn/ccdt-roxy-claude-guide/main/scripts/linux/04-setup-proxy-guard.sh
-sudo bash 04-setup-proxy-guard.sh
+sudo bash 04-setup-proxy-guard.sh            # 默认 --gate warn：自检只报警
+sudo ccdt-guard report                        # 查看 11 项自检报告
 ```
 
 ---
@@ -232,7 +240,8 @@ ccdt-roxy-claude-guide/
 2. **全链路代理覆盖**：`02-deploy-server.sh` 已自动将静态家宽代理同时写入 `service.env`、`provider.json` 与 `~/.claude/settings.json` 三处并附带 `NO_PROXY` 回环豁免，确保首次兑换 OAuth 令牌与日常对话 100% 走同一条干净家宽。
 3. **首次打开 Roxy 窗口下载内核提示**：若你本机挂着翻墙软件的全局/系统代理，首次在 Roxy 拉取国内阿里云节点的 Chrome 内核可能超时；临时关一下本机系统代理，点打开下载完内核即可（指纹窗口自身独立走绑定的家宽代理）。
 4. **控制 5 小时窗口使用节奏**：避免用自动化脚本连续 24 小时卡点顶满每个 5 小时窗口；日常长任务优先使用 `ccdt` 终端（交互式 CLI 计入 5 小时窗口的额度权重约为 SDK 的一半）。
-5. **严守服务器信任与凭据安全**：`cc-desk-tunnel` 连接期间可在已接入电脑上执行命令，请仅部署在自己独享可控的服务器上；切勿在群聊、截图或 Issue 中泄露你的 `服务凭据`、真实服务器 IP、代理账号密码或 Roxy API 密钥。
+5. **第四步会重启一次 cc-desk-tunnel**：首次安装 v3 时需要把容器的代理切换到 `ccdt-egress`，服务会中断约 30 秒；任何一步验证失败都会自动回滚到切换前的配置。
+6. **严守服务器信任与凭据安全**：`cc-desk-tunnel` 连接期间可在已接入电脑上执行命令，请仅部署在自己独享可控的服务器上；切勿在群聊、截图或 Issue 中泄露你的 `服务凭据`、真实服务器 IP、代理账号密码或 Roxy API 密钥。
 
 ---
 
