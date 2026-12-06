@@ -1,23 +1,33 @@
 # CCDT + RoxyBrowser Claude 防封全链路部署套件与分步教程
 
 [![Twitter Contact](https://img.shields.io/badge/Twitter_%2F_X-@zixunclub-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/zixunclub)
-[![Platform](https://img.shields.io/badge/Platform-Linux_%7C_Windows_%7C_macOS-0078D6?style=for-the-badge)](#)
+[![Platform](https://img.shields.io/badge/Platform-Linux_%7C_Windows_%7C_macOS_%7C_iOS-0078D6?style=for-the-badge)](#)
+[![iOS IPA](https://img.shields.io/badge/iOS_IPA-v1.1.0_Release-10B981?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Dgkncn/ccdt-roxy-claude-guide/releases/latest)
 [![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](./LICENSE)
 
 > 🐦 **有任何问题联系推特：[https://x.com/zixunclub](https://x.com/zixunclub)（`@zixunclub`）**  
 > ✦ **作者 / 归属**：`nnnnbbbplus`（[@Dgkncn](https://github.com/Dgkncn)）整理与自动化脚本原创开源
 
-一套面向 **官方 Claude Pro / Max 订阅账号长期稳用** 的三步全流程自动化工具箱与保姆级教程：
-将官方 Claude Code 集中运行在你自己的 Linux 服务器上，通过加密反向隧道操作你的多台电脑（Windows / macOS / 内网无公网主机），同时通过 **Roxy 指纹浏览器开放 API** 在本机一键生成与远程服务器**同时区、同地域、同家宽出口 IP、屏蔽中文字体特征**的干净浏览器环境完成网页登录与 OAuth 授权。
+一套面向 **官方 Claude Pro / Max 订阅账号长期稳用** 的全流程自动化工具箱、原生 iOS 手机端套件与保姆级教程：
+将官方 Claude Code 集中运行在你自己的 Linux 服务器上，通过加密反向隧道操作你的多台电脑（Windows / macOS / 内网无公网主机），配合 **iPhone / iPad 原生封装客户端（`CCDT-iOS.ipa`）** 随时随地通过 2FA 秒解接管会话，同时通过 **Roxy 指纹浏览器开放 API** 在本机一键生成与远程服务器**同时区、同地域、同家宽出口 IP、屏蔽中文字体特征**的干净浏览器环境完成网页登录与 OAuth 授权。
+
+> [!TIP]
+> **🆕 `v1.1.0` 最新更新说明（新增 iOS 手机端 `CCDT-iOS.ipa`）**：
+> - **服务凭据一次输入、永久保存**：首次填入 64 位 `PROXY_TOKEN` 后加密存入 **iOS 系统钥匙串（Keychain）**（含免费自签环境沙盒兜底），杀后台、重启手机或空闲超时后**无需再次输入长凭据**。
+> - **后续仅需 6 位 2FA 极速解锁**：超时重验时仅弹出原生单手 6 格数字面板，支持**一键读取剪贴板自动填充并提交**，输满 6 位瞬间进入。
+> - **自签证书自动信任 + iPhone 屏幕深度适配**：原生支持 `https://IP:端口` 自签 TLS 证书首次指纹绑定（TOFU）零告警；消除 iOS 点击聊天框自动放大页面问题，避让灵动岛与底部横条安全区，右侧附带可上下拖拽的快捷悬浮球。
+> - 📦 **直接下载 `.ipa` 安装包**：[**前往 Releases 下载 `CCDT-iOS.ipa`**](https://github.com/Dgkncn/ccdt-roxy-claude-guide/releases/latest) ｜ 📘 [**查看完整更新说明 (`CHANGELOG.md`)**](./CHANGELOG.md) ｜ 📱 [**阅读手机端安装教程**](./docs/06-第五步-手机端iOS客户端安装与使用教程.md)
 
 ---
 
 ## 📖 目录导航
 
+- [🆕 版本更新说明（Changelog）](./CHANGELOG.md)
 - [一、前提准备说明（服务器配置 / 所需软件 / 四大风控标准）](#一前提准备说明服务器配置--所需软件--四大风控标准)
 - [二、开源借鉴与致谢出处（Attribution & Credits）](#二开源借鉴与致谢出处attribution--credits)
 - [三、全景脑图与开源教程图（一眼看懂三步双分支）](#三全景脑图与开源教程图一眼看懂三步双分支)
-- [四、三步快速执行与分步教程索引](#四三步快速执行与分步教程索引)
+- [四、分步快速执行与手机端客户端索引](#四三步快速执行与分步教程索引)
+- [📱 第五步（可选）：iPhone / iPad 原生封装客户端（CCDT-iOS.ipa）](#第五步可选iphone--ipad-原生封装客户端ccdt-iosipa)
 - [五、仓库目录结构](#五仓库目录结构)
 - [六、⚠️ 核心防封注意事项](#六️-核心防封注意事项)
 - [🛠️ 常见问题与排错（实测踩坑记录）](./docs/05-常见问题与排错-实测踩坑记录.md)
@@ -196,25 +206,45 @@ sudo ccdt-guard report                        # 查看 11 项自检报告
 
 ---
 
+### 第五步（可选）：iPhone / iPad 原生封装客户端（`CCDT-iOS.ipa`）
+📘 **详细图文教程**：[**docs/06-第五步-手机端iOS客户端安装与使用教程.md**](./docs/06-第五步-手机端iOS客户端安装与使用教程.md) ｜ 📦 **安装包下载**：[**GitHub Releases (`CCDT-iOS.ipa`)**](https://github.com/Dgkncn/ccdt-roxy-claude-guide/releases/latest)
+
+针对出门在外使用手机随时查看思考过程、审批操作或直接调度远程会话的场景，本仓库 [`ios/`](./ios/) 目录内置了基于 **SwiftUI + `WKWebView` + iOS `Keychain`** 原生编译的 **`CCDT-iOS.ipa`**（支持 iOS 16.0+）：
+
+- **凭据永久持久化**：首次填入一次 64 位 `PROXY_TOKEN` 服务凭据即加密保存在系统钥匙串（带免费自签沙盒兜底），以后**永远无需重输长凭据**；
+- **6 位 2FA 极速解锁**：桌面端开启「Web 访问 + 两步验证」后，手机空闲超时重登只需输入或**一键粘贴 6 位动态码**即可秒进；
+- **自签证书零拦截 & 手机屏幕适配**：自动绑定自签 HTTPS 证书 SHA-256 指纹（TOFU），消除点击聊天框页面自动放大抖动，适配灵动岛/底部安全区与右侧可拖动悬浮菜单；
+- **全渠道安装支持**：内置 `ldid` 伪签与权限声明，支持 **巨魔（TrollStore）直接永久安装**，也支持 **爱思助手 / Sideloadly / AltStore / 个人开发者证书签名安装**。
+
+---
+
 ## 五、仓库目录结构
 
 ```text
 ccdt-roxy-claude-guide/
-├── README.md                                          # 仓库主页：前提说明、致谢出处、脑图与快速命令
+├── README.md                                          # 仓库主页：前提说明、更新公告、脑图与快速命令
+├── CHANGELOG.md                                       # 版本更新说明 (含 v1.1.0 手机端 iOS IPA 更新详情)
 ├── LICENSE                                            # MIT 开源许可协议
-├── .gitattributes                                     # 跨平台换行符保护 (.sh 锁定 LF, .ps1/.bat 锁定 CRLF)
+├── .gitattributes                                     # 跨平台换行符保护 (.sh/.swift 锁定 LF, .ps1/.bat 锁定 CRLF)
+├── .github/workflows/
+│   └── build-ios-ipa.yml                              # GitHub Actions macOS-15 Xcode 自动构建 CCDT-iOS.ipa 流水线
 ├── assets/
 │   ├── workflow-mindmap.svg                           # 开源教程图 1：三步双分支全链路脑图
 │   ├── terminal-preview-demo.svg                      # 开源教程图 2：2B 原始 vs 静态家宽终端对比预览图
 │   ├── roxy-4tabs-guide.svg                           # 开源教程图 3：Roxy 四标签页自检与授权核对图
-│   └── killswitch-guard-flow.svg                      # 开源教程图 4：双保险零泄漏熔断与模式2自愈架构图
+│   └── killswitch-guard-flow.svg                      # 开源教程图 4：双保险零泄漏熔断守护架构图
 ├── docs/
 │   ├── 00-全流程脑图与架构总览.md                     # 架构与各分支路径详细说明
 │   ├── 01-第一步-检测远程服务器环境教程.md            # 第一步教程
 │   ├── 02-第二步-部署服务端与本机客户端教程.md        # 第二步教程（含 Linux / Windows / macOS）
 │   ├── 03-第三步-Roxy指纹窗口自检与Claude授权教程.md  # 第三步教程（含 3.1 / 3.2、账号密码登录与授权）
 │   ├── 04-第四步-代理存活监测与防漏IP熔断守护教程.md  # 第四步教程（v3：无凭据出口、宿主隔离、11 项自检、TG 报警）
-│   └── 05-常见问题与排错-实测踩坑记录.md              # 实测踩坑记录：本机 TUN、跨境超时、误熔断、DNS 旁路等
+│   ├── 05-常见问题与排错-实测踩坑记录.md              # 实测踩坑记录：本机 TUN、跨境超时、误熔断、DNS 旁路等
+│   └── 06-第五步-手机端iOS客户端安装与使用教程.md     # 第五步教程：CCDT-iOS.ipa 安装、钥匙串持久化与 2FA 解锁
+├── ios/                                               # iPhone / iPad 原生封装客户端源码 (SwiftUI + Keychain + WKWebView)
+│   ├── project.yml                                    # XcodeGen 工程定义文件
+│   ├── CCDTClient/                                    # SwiftUI 源码、钥匙串存储、TOFU 证书绑定、移动端适配与图标
+│   └── scripts/build-ipa.sh                           # 一键编译并生成 ldid 伪签 CCDT-iOS.ipa 脚本
 └── scripts/
     ├── linux/
     │   ├── 01-check-server.sh                         # 第一步：Linux 服务器全维度只读检测脚本

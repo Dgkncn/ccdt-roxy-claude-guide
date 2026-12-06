@@ -1,0 +1,34 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build CCDT-iOS.ipa
+        run: bash scripts/build-ipa.sh
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CCDT-iOS-IPA
+          path: |
+            ios/dist/CCDT-iOS.ipa
+            ios/dist/CCDT-iOS.ipa.sha256
+          if-no-files-found: error
